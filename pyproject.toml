@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myvoice-ai"
+version = "0.1.0"
+description = "MyVoice AI – Your Voice, Your Words: zero-shot voice cloning with XTTS-v2"
+requires-python = ">=3.10,<3.14"
+readme = "README.md"
+
+[tool.setuptools.packages.find]
+include = ["myvoice*"]
+
+[tool.setuptools.package-data]
+"myvoice.eval" = ["configs/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: loads the real XTTS-v2 model (downloads ~1.8 GB on first run)"]
+addopts = "-m 'not slow'"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore::UserWarning", "ignore::SyntaxWarning"]

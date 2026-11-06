@@ -1,0 +1,21 @@
+# Tiny smoke-test grid that finishes on a laptop CPU in ~10–20 minutes.
+run_name: quick
+seed: 1234
+language: en
+speakers:
+  librispeech: {enabled: true, n_female: 1, n_male: 1}
+  own: {enabled: true}
+durations_s: [3, 10]
+conditions:
+  - {name: clean}
+  - {name: white_10dB, noise: white, snr_db: 10}
+sentences:
+  - "Artificial intelligence can help people communicate in their own voice."
+synthesis: {temperature: 0.7, speed: 1.0}
+finetuned: {}
+conditions_finetuned: [clean]
+metrics:
+  asr_model: openai/whisper-base.en
+  utmos: false   # UTMOS loads third-party code via torch.hub (tarepan/SpeechMOS); enable explicitly
+save_audio: true
+listening_test_per_speaker: 2

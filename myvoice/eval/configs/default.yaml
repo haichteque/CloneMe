@@ -1,0 +1,49 @@
+# Full experiment grid. Intended for a Kaggle GPU (~1–2 h on a T4).
+run_name: full
+seed: 1234
+language: en
+
+speakers:
+  librispeech:
+    enabled: true
+    n_female: 3
+    n_male: 3
+    # speaker_ids: ["1089", "121"]   # optional explicit list
+  own:
+    enabled: true          # every folder in data/my_voice/eval/ (or MYVOICE_OWN_EVAL_DIR)
+    # dir: /kaggle/input/myvoice-recordings/eval
+
+durations_s: [3, 6, 10, 20, 30]
+
+conditions:
+  - {name: clean}
+  - {name: white_20dB, noise: white, snr_db: 20}
+  - {name: white_10dB, noise: white, snr_db: 10}
+  - {name: white_5dB,  noise: white, snr_db: 5}
+  - {name: babble_10dB, noise: babble, snr_db: 10}
+  - {name: telephone, telephone: true}
+  - {name: white_10dB_denoised, noise: white, snr_db: 10, denoise: true}
+
+sentences:
+  - "The quick brown fox jumps over the lazy dog near the riverbank."
+  - "Please remember to bring your notebook to the meeting on Thursday afternoon."
+  - "Artificial intelligence can help people communicate in their own voice."
+  - "She sells sea shells by the sea shore, and the shells she sells are surely seashells."
+  - "Our next train to the city centre departs from platform four in twelve minutes."
+
+synthesis:
+  temperature: 0.7
+  speed: 1.0
+
+# Zero-shot vs fine-tuned: map an own-speaker id to a fine-tuned checkpoint name/dir.
+# Those speakers are additionally evaluated with the fine-tuned model on `conditions_finetuned`.
+finetuned: {}
+#  me: my-voice-ft
+conditions_finetuned: [clean, white_10dB]
+
+metrics:
+  asr_model: openai/whisper-small.en
+  utmos: true    # loads tarepan/SpeechMOS v1.2.0 via torch.hub (trust_repo); set false to skip
+
+save_audio: true
+listening_test_per_speaker: 6
