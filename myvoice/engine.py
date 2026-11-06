@@ -15,7 +15,7 @@ import numpy as np
 import torch
 
 from myvoice import config
-from myvoice.text import chunk_text
+from myvoice.text import chunk_text, prepare_for_model
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,9 @@ class SynthesisResult:
     sample_rate: int
     elapsed_s: float
     chunks: list[str]
+    model_text: str = ""  # text as the model read it (e.g. Devanagari for Urdu input)
+    model_language: str = ""
+    retries: int = 0  # segments regenerated because the run-on guard fired
 
     @property
     def duration_s(self) -> float:
@@ -178,8 +181,18 @@ class XTTSEngine:
         seed: int | None = None,
         gap_s: float = 0.18,
         progress=None,
+        guard=None,
+        guard_threshold: float = 1.4,
+        max_retries: int = 2,
     ) -> SynthesisResult:
-        chunks = chunk_text(text, language)
+        """Synthesise ``text`` in the voice described by ``latents``.
+
+        ``guard(wav, sr, chunk_text, model_language) -> ratio`` optionally checks each segment (see
+        ``myvoice.verify.RunOnGuard``). A segment whose ratio exceeds ``guard_threshold`` is regenerated with a
+        new seed, up to ``max_retries`` times, and the candidate closest to ratio 1.0 is kept.
+        """
+        model_text, model_lang = prepare_for_model(text, language)
+        chunks = chunk_text(model_text, model_lang)
         if not chunks:
             raise ValueError("Please enter some text to speak.")
         with self._lock:
@@ -189,28 +202,51 @@ class XTTSEngine:
                 np.random.seed(int(seed) % (2**32))
             gap = np.zeros(int(gap_s * config.OUTPUT_SR), dtype=np.float32)
             pieces: list[np.ndarray] = []
+            retries = 0
             t0 = time.perf_counter()
             for i, chunk in enumerate(chunks):
                 if progress is not None:
                     progress((i, len(chunks)), desc=f"Generating sentence {i + 1}/{len(chunks)}")
-                out = model.inference(
-                    chunk,
-                    language,
-                    latents.gpt_cond_latent,
-                    latents.speaker_embedding,
-                    temperature=temperature,
-                    speed=speed,
-                    top_p=top_p,
-                    top_k=top_k,
-                    repetition_penalty=repetition_penalty,
-                    enable_text_splitting=False,
-                )
-                wav = np.asarray(out["wav"], dtype=np.float32).reshape(-1)
+                best_wav, best_score = None, float("inf")
+                for attempt in range(1 + (max_retries if guard is not None else 0)):
+                    if attempt > 0:
+                        retries += 1
+                        if seed is not None:
+                            torch.manual_seed(int(seed) + 7919 * attempt + i)
+                        if progress is not None:
+                            progress((i, len(chunks)), desc=f"Sentence {i + 1} ran on, regenerating ({attempt}/{max_retries})")
+                    out = model.inference(
+                        chunk,
+                        model_lang,
+                        latents.gpt_cond_latent,
+                        latents.speaker_embedding,
+                        temperature=temperature,
+                        speed=speed,
+                        top_p=top_p,
+                        top_k=top_k,
+                        repetition_penalty=repetition_penalty,
+                        enable_text_splitting=False,
+                    )
+                    cand = np.asarray(out["wav"], dtype=np.float32).reshape(-1)
+                    if guard is None:
+                        best_wav = cand
+                        break
+                    ratio = guard(cand, config.OUTPUT_SR, chunk, model_lang)
+                    score = abs(ratio - 1.0)
+                    logger.info("chunk %d attempt %d: transcript/text length ratio %.2f", i, attempt, ratio)
+                    if score < best_score:
+                        best_wav, best_score = cand, score
+                    if ratio <= guard_threshold:
+                        break
+                wav = best_wav
                 if pieces:
                     pieces.append(gap)
                 pieces.append(wav)
             elapsed = time.perf_counter() - t0
-        return SynthesisResult(wav=np.concatenate(pieces), sample_rate=config.OUTPUT_SR, elapsed_s=elapsed, chunks=chunks)
+        return SynthesisResult(
+            wav=np.concatenate(pieces), sample_rate=config.OUTPUT_SR, elapsed_s=elapsed, chunks=chunks,
+            model_text=model_text, model_language=model_lang, retries=retries,
+        )
 
     def clone(self, text: str, ref_audio: np.ndarray, **kwargs) -> SynthesisResult:
         """Convenience: conditioning + synthesis in one call."""

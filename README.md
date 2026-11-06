@@ -2,6 +2,7 @@
 
 A personalised **voice-cloning** web app. Upload 10–30 seconds of your voice and type any text: the pretrained
 generative speech model **XTTS-v2** synthesises that text in your voice, *zero-shot* (no training needed).
+It supports **English and Urdu**.
 The project also includes an experiment suite that measures how recording **length** and **quality** affect the
 cloned voice, plus an optional **fine-tuning** pipeline that runs on a Kaggle GPU.
 
@@ -57,12 +58,32 @@ python -m myvoice.cli models
 1. **Your voice.** Upload or record a sample. A live quality report shows the duration, estimated SNR, clipping
    and silence, and warns when the sample is too short, noisy, quiet or clipped. An optional *Reduce background
    noise* toggle is available.
-2. **Your words.** Up to 1,000 characters. English is the supported scope; the other 16 XTTS languages are
-   marked *experimental*.
+2. **Your words.** Up to 1,000 characters, in **English or Urdu** (Urdu script; the text box switches to
+   right-to-left). The other 15 XTTS languages are marked *experimental*.
 3. **Advanced settings.** Pick the model (pretrained, or any fine-tuned checkpoint in `models/finetuned/`),
    expressiveness, speed and seed.
 4. **Consent.** Generate stays disabled until you confirm the voice is yours or you have permission.
 5. **Listen and download.** The WAV is tagged as AI-generated in both its filename and its RIFF metadata.
+
+## Urdu
+
+XTTS-v2 has no Urdu, but it speaks Hindi, and spoken Urdu and Hindi are the same Hindustani language. MyVoice
+converts Urdu script to Devanagari offline (`myvoice/urdu.py`) and has the Hindi model speak it in your voice:
+
+```
+میں آج بہت خوش ہوں۔  →  मैं आज बहुत ख़ुश हूँ.  →  XTTS-v2 (hi) + your voice
+```
+
+- **Converter:** a lexicon of about 500 common words and verb stems, plus letter rules for everything else. It
+  handles aspirates (بھ→भ), nukta sounds (خ ق غ ز ف), inflections (لکھیں→लिखें), future tense (چلیں گے→चलेंगे),
+  میں as "I" or "in" by context, Urdu digits, and mixed English. CER on held-out sentences is 4.5%; the remaining
+  errors are mostly unwritten short vowels.
+- **Fixing a word:** if a word or name is mispronounced, type it with zer/zabar/pesh, which always take priority:
+  حُذَیفہ → हुज़ैफ़ा. In the app, "Read by the Hindi model as" shows exactly what was spoken.
+- **Run-on fix:** the Hindi model sometimes keeps babbling after a sentence ending in "।". Sentences are sent to
+  it ending in "." instead, which stopped this in every case tested (see `docs/EXPERIMENTS.md`).
+- **Not supported:** Roman Urdu ("aap kaise hain") is read as English.
+- `python -m myvoice.cli synth --consent --lang ur --ref me.wav --text "آپ کیسے ہیں؟"` works from the command line.
 
 ## Kaggle (GPU): experiments, fine-tuning, hosted app
 

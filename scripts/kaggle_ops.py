@@ -254,7 +254,16 @@ def cmd_fetch(a) -> None:
     kind = a.kind
     dest = OUT / kind
     dest.mkdir(parents=True, exist_ok=True)
-    kg("kernels", "output", _kernel_ref(kind), "-p", str(dest), "-o")
+    args = ["kernels", "output", _kernel_ref(kind), "-p", str(dest)]
+    if kind == "eval" and not getattr(a, "with_audio", False):
+        # A full eval run holds 1,000+ WAVs; streaming them all tends to drop the connection.
+        args += ["--file-pattern", r"\.(csv|md|png|yaml|json|log)$"]
+    for attempt in range(3):  # files already downloaded are skipped on retry
+        if kg(*args, check=False).returncode == 0:
+            break
+        print(f"Download interrupted (attempt {attempt + 1}/3), retrying…")
+    else:
+        sys.exit("kaggle kernels output kept failing; re-run `fetch` to resume.")
     if kind == "finetune":
         for ft_dir in dest.rglob("finetuned"):
             for ckpt in ft_dir.iterdir():
@@ -302,6 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     st.set_defaults(func=cmd_status)
     fe = sub.add_parser("fetch")
     fe.add_argument("kind", choices=list(KERNELS))
+    fe.add_argument("--with-audio", action="store_true", help="eval: also download every generated WAV")
     fe.set_defaults(func=cmd_fetch)
 
     a = p.parse_args(argv)

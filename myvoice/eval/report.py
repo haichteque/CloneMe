@@ -86,6 +86,22 @@ def condition_colors(ladder: list[str], other: list[str]) -> dict[str, str]:
     return colors
 
 
+def _place_end_labels(ax, labels: list[list], min_gap_frac: float = 0.06) -> None:
+    """Direct labels at line ends, nudged vertically so neighbours never overlap."""
+    if not labels:
+        return
+    lo, hi = ax.get_ylim()
+    gap = (hi - lo) * min_gap_frac
+    labels.sort(key=lambda t: t[0])
+    ys = [labels[0][0]]
+    for y, _, _ in labels[1:]:
+        ys.append(max(y, ys[-1] + gap))
+    for (y_true, x, text), y in zip(labels, ys):
+        ax.annotate(text, (x, y_true), xytext=(x, y), textcoords="data", va="center", fontsize=8.5,
+                    color=TEXT_SECONDARY, annotation_clip=False,
+                    xycoords="data").set_position((x + (ax.get_xlim()[1] - ax.get_xlim()[0]) * 0.015, y))
+
+
 def plot_secs_vs_duration(df: pd.DataFrame, baseline: float | None, out: Path) -> Path | None:
     import matplotlib
 
@@ -100,19 +116,20 @@ def plot_secs_vs_duration(df: pd.DataFrame, baseline: float | None, out: Path) -
     panels = [p for p in panels if p[1]]
     if not panels:
         return None
-    fig, axes = plt.subplots(1, len(panels), figsize=(6.2 * len(panels), 4.4), sharey=True, facecolor=SURFACE)
+    fig, axes = plt.subplots(1, len(panels), figsize=(6.2 * len(panels), 4.9), sharey=True, facecolor=SURFACE)
     axes = np.atleast_1d(axes)
     agg = df.groupby(["condition", "duration_s"])["secs"].mean().reset_index()
     for ax, (title, conds) in zip(axes, panels):
         _style_axes(ax)
+        end_labels: list[list] = []
         for c in conds:
             sub = agg[agg.condition == c].sort_values("duration_s")
             color = colors[c]
             ax.plot(sub.duration_s, sub.secs, color=color, linewidth=2, marker="o", markersize=6,
                     markeredgecolor=SURFACE, markeredgewidth=1.5, label=c, solid_capstyle="round")
             if len(conds) <= 4 and len(sub):
-                ax.annotate(c, (sub.duration_s.iloc[-1], sub.secs.iloc[-1]), xytext=(6, 0),
-                            textcoords="offset points", va="center", fontsize=8.5, color=TEXT_SECONDARY)
+                end_labels.append([float(sub.secs.iloc[-1]), float(sub.duration_s.iloc[-1]), c])
+        _place_end_labels(ax, end_labels)
         if baseline is not None and not math.isnan(baseline):
             ax.axhline(baseline, color=BASELINE, linewidth=1, linestyle=(0, (4, 3)))
             ax.annotate("real vs real", (ax.get_xlim()[0], baseline), xytext=(4, 4), textcoords="offset points",
@@ -122,7 +139,9 @@ def plot_secs_vs_duration(df: pd.DataFrame, baseline: float | None, out: Path) -
         durations = sorted(df.duration_s.unique())
         ax.set_xticks(durations)
         ax.set_xticklabels([f"{d:g}" for d in durations])
-        ax.legend(frameon=False, fontsize=8.5, labelcolor=TEXT_SECONDARY, loc="lower right")
+        # Legend below the plot so it never collides with lines or direct labels.
+        ax.legend(frameon=False, fontsize=8.5, labelcolor=TEXT_SECONDARY, loc="upper center",
+                  bbox_to_anchor=(0.5, -0.17), ncol=min(len(conds), 4), handlelength=1.6)
         if len(conds) <= 4:
             ax.set_xlim(right=max(durations) * 1.22)
     axes[0].set_ylabel("Speaker similarity (SECS, cosine)")

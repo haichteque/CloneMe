@@ -31,10 +31,12 @@ CACHE_DIR = DATA_DIR / "cache"
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
 FINETUNED_DIR = Path(os.environ.get("MYVOICE_FINETUNED_DIR", PROJECT_ROOT / "models" / "finetuned"))
 
-# XTTS-v2 supported languages. English is the supported scope of this project; the rest are
-# exposed as "experimental" in the UI.
+# Languages offered in the UI. English and Urdu are supported; the other XTTS-v2 languages are "experimental".
+# Urdu is not an XTTS language: its text is transliterated to Devanagari and spoken by the Hindi model
+# (spoken Urdu and Hindi are the same Hindustani language). See myvoice/urdu.py.
 LANGUAGES = {
     "en": "English",
+    "ur": "Urdu",
     "es": "Spanish",
     "fr": "French",
     "de": "German",
@@ -52,6 +54,10 @@ LANGUAGES = {
     "ko": "Korean",
     "hi": "Hindi",
 }
+
+SUPPORTED_LANGUAGES = {"en", "ur"}
+# UI language → language code passed to XTTS.
+MODEL_LANGUAGE = {"ur": "hi"}
 
 DISCLOSURE_TEXT = "AI-generated speech created with MyVoice AI (XTTS-v2). Not a real recording."
 

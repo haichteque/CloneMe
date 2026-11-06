@@ -106,3 +106,33 @@ def chunk_text(text: str, lang: str = "en", max_chars: int | None = None) -> lis
     if buf:
         chunks.append(buf)
     return chunks
+
+
+def prepare_for_model(text: str, language: str) -> tuple[str, str]:
+    """Map UI text + language to what XTTS should read: (model_text, model_language).
+
+    Urdu script is transliterated to Devanagari and read by the Hindi model. Other languages pass through.
+    """
+    from myvoice import config
+
+    if language == "ur":
+        from myvoice.urdu import urdu_to_devanagari
+
+        text = urdu_to_devanagari(text)
+    model_lang = config.MODEL_LANGUAGE.get(language, language)
+    if model_lang == "hi":
+        text = _hindi_stop_fix(text)
+    return text, model_lang
+
+
+def _hindi_stop_fix(text: str) -> str:
+    """Work around XTTS-v2 Hindi run-on generation.
+
+    With sentences ending in the danda "।", the Hindi model sometimes fails to stop and babbles extra syllables
+    after the sentence (4 of 12 generations in our test on Urdu sentences). Ending sentences with "." instead
+    stopped it in every case tested, so dandas are replaced and missing final punctuation is added.
+    """
+    text = text.replace("॥", ".").replace("।", ".").strip()
+    if text and text[-1] not in ".!?":
+        text += "."
+    return text
