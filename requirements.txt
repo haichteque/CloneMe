@@ -1,0 +1,13 @@
+# Core app (Python 3.10–3.13). On CPU-only machines install torch from the CPU index first:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+coqui-tts[codec]==0.28.0
+six  # imported by coqui-tts text utils but not declared
+torch>=2.2
+torchaudio>=2.2
+gradio>=5.0,<7
+librosa>=0.11
+soundfile>=0.12
+noisereduce>=3.0
+pysbd>=0.3.4
+python-dotenv>=1.0
+numpy>=1.26
