@@ -85,39 +85,6 @@ def test_disclosure_metadata(tmp_path):
     assert name.startswith("myvoice-ai-generated_hello-world-this-is-me") and name.endswith(".wav")
 
 
-def test_urdu_is_spoken_by_hindi_model(engine, monkeypatch):
-    seen = []
-    orig = engine.fake.inference
-
-    def spy(text, language, *a, **kw):
-        seen.append((text, language))
-        return orig(text, language, *a, **kw)
-
-    monkeypatch.setattr(engine.fake, "inference", spy)
-    res = engine.synthesize("آج موسم بہت اچھا ہے۔", engine.get_latents(synth_speech(8.0)), language="ur")
-    assert seen == [("आज मौसम बहुत अच्छा है.", "hi")]
-    assert res.model_language == "hi" and res.model_text == "आज मौसम बहुत अच्छा है."
-
-
-def test_runon_guard_regenerates_and_keeps_best(engine):
-    ratios = iter([2.1, 1.7, 1.05])  # first two attempts "ran on", third is clean
-    calls = []
-
-    def guard(wav, sr, text, lang):
-        calls.append(lang)
-        return next(ratios)
-
-    res = engine.synthesize("آج موسم اچھا ہے۔", engine.get_latents(synth_speech(8.0)), language="ur",
-                            seed=3, guard=guard, max_retries=2)
-    assert res.retries == 2 and len(engine.fake.inference_calls) == 3 and calls == ["hi"] * 3
-
-
-def test_runon_guard_gives_up_after_max_retries(engine):
-    res = engine.synthesize("آج موسم اچھا ہے۔", engine.get_latents(synth_speech(8.0)), language="ur",
-                            guard=lambda *a: 3.0, max_retries=1)
-    assert res.retries == 1 and len(engine.fake.inference_calls) == 2 and res.wav.size > 0
-
-
-def test_no_guard_means_single_attempt(engine):
+def test_single_sentence_is_one_inference_call(engine):
     res = engine.synthesize("Hello there.", engine.get_latents(synth_speech(8.0)))
-    assert res.retries == 0 and len(engine.fake.inference_calls) == 1
+    assert len(engine.fake.inference_calls) == 1 and res.wav.size > 0

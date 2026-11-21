@@ -131,52 +131,6 @@ Whisper `small.en`, UTMOS off. Real-vs-real SECS ceiling = 0.978.
 **Practical guidance for users:** a quiet room matters more than a long recording. 10 s of clean speech beats 30 s
 of noisy speech. If noise is unavoidable, use a longer sample and enable noise reduction.
 
-### Urdu (2026-11-06, local CPU, one real user's voice)
-
-XTTS-v2 has no Urdu. Two routes were compared on the same 11.5 s reference with one Urdu sentence. Both were scored
-by multilingual Whisper-small forced to Urdu (CER against the Urdu text) and by SECS against the user's reference:
-
-| Route | CER (Urdu) | SECS |
-|---|---|---|
-| **XTTS-v2 Hindi mode, text in Devanagari** | **0.03** | **0.821** |
-| MMS Urdu VITS (Meta) → OpenVoice v2 voice conversion | 0.11 | 0.750 |
-| MMS Urdu VITS, no conversion (not the user's voice) | 0.07 | 0.672 |
-
-The Hindi route won on both measures, and its similarity matches the user's English clone (0.833). It was built
-into the app with an offline transliterator, `myvoice/urdu.py`.
-
-**Transliterator accuracy** was measured as Devanagari CER against hand-written references, ignoring spacing:
-
-| Set | Lexicon + rules | Rules only |
-|---|---|---|
-| 30 sentences used to refine the lexicon | 1.4% | 15.1% |
-| **15 held-out sentences (never tuned on)** | **4.5%** (5.0% before generic stem/suffix handling) | 15.9% |
-
-The remaining errors are mostly unwritten short vowels (والد → वालद) and و/ی ambiguity (روز → रूज़). Several are
-spelling-only and sound the same when read as Hindi (गरमी/गर्मी).
-
-**Run-on generation.** In 4 of 12 generations, the Hindi model kept babbling extra syllables after the sentence.
-The words of the sentence itself were correct, and hand-written Devanagari did the same. Two fixes:
-
-1. **"." instead of "।"** at sentence ends. On the same 12 generations, runaways dropped from 4 to 1. Over 30
-   generations (15 held-out × 2 seeds, app defaults) the runaway rate was **13%**, median Urdu CER 5.6%, and
-   mean SECS 0.812.
-2. **Whisper run-on guard** (`myvoice/verify.py`). Each segment is transcribed in Hindi. A transcript/text
-   length ratio above 1.4 triggers regeneration with a new seed, up to 2 retries.
-   - Confirmed runaways had ratios of 1.58–2.21; clean outputs were at 0.92–1.23.
-   - Two outputs that Urdu Whisper had called clean also had high ratios (1.52 and 3.00). Each was much longer
-     than the same sentence with the other seed (6.6 s vs 4.5 s, 9.6 s vs 5.1 s), so they were probably
-     runaways too.
-   - On CPU the check costs about 10 s per sentence. It's on by default for Urdu and can be switched off.
-   - **Result:** the 6 flagged generations were rerun with the same sentences and seeds, guard on.
-     - #00, #06 and #13 came out clean.
-     - Both #08 generations stopped running on. Their remaining CER of about 0.3 is pronunciation: ہمارے was
-       heard as امارے, with the h dropped.
-     - #12 ran on in all 3 attempts. It is the sentence whose transliteration was wrong (روز → रूज़,
-       دوڑنے → दूड़ने), which suggests that transliteration errors make run-ons more likely.
-     - Estimated run-on rate: about 13% → **about 3%**.
-     - Cost on CPU: 80–170 s for a sentence that needs retries, against about 25 s normally.
-
 ### Zero-shot vs. fine-tuned
 
 _Pending: needs recordings in `data/my_voice/finetune/` and `.../eval/me/`, then `push finetune` followed by

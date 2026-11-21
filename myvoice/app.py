@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 import tempfile
 import threading
@@ -20,8 +21,6 @@ from myvoice import config
 from myvoice.audio import AudioValidationError, analyze, load_audio, preprocess
 from myvoice.disclosure import disclosure_filename, write_disclosed_wav
 from myvoice.engine import PRETRAINED, get_engine, list_finetuned
-from myvoice.urdu import has_urdu
-from myvoice.verify import get_guard
 
 logger = logging.getLogger("myvoice.app")
 
@@ -33,6 +32,12 @@ CONSENT_LABEL = (
     "and that I will not use the generated audio to deceive or impersonate anyone."
 )
 
+_contact = os.environ.get("MYVOICE_ABUSE_CONTACT", "").strip()
+REPORT_MISUSE = (
+    f"To report misuse, contact {_contact}." if _contact
+    else "To report misuse, contact the project maintainers (set MYVOICE_ABUSE_CONTACT to show an address here)."
+)
+
 CSS = """
 .disclosure {border-left: 4px solid #eda100; padding: 8px 12px; background: rgba(237,161,0,0.08); border-radius: 6px;}
 .step-title h3 {margin-bottom: 0;}
@@ -40,35 +45,12 @@ footer {visibility: hidden;}
 """
 
 EXAMPLE_TEXTS = [
-    ["Hi everyone, welcome back to the channel! Today I'm going to show you something really exciting.", "en"],
-    ["Photosynthesis is the process by which green plants use sunlight to turn water and carbon dioxide into food.", "en"],
-    ["السلام علیکم دوستو! ہمارے چینل پر خوش آمدید، آج ہم ایک نئی چیز سیکھیں گے۔", "ur"],
-    ["آج کا سبق بہت آسان ہے۔ اگر آپ کو کوئی سوال ہو تو ضرور پوچھیں۔", "ur"],
+    ["Hi everyone, welcome back to the channel! Today I'm going to show you something really exciting."],
+    ["Photosynthesis is the process by which green plants use sunlight to turn water and carbon dioxide into food."],
 ]
-
-URDU_TIP = (
-    "🗣️ **Urdu** is spoken by the Hindi model after converting your text to Hindi script, because spoken Urdu and "
-    "Hindi are the same language. If a word or name is pronounced wrongly, add zer/zabar/pesh to it, e.g. "
-    "**حُذَیفہ** instead of حذیفہ."
-)
 
 
 # --------------------------------------------------------------------------------------- helpers
-def _language_choices() -> list[tuple[str, str]]:
-    return [
-        (name if code in config.SUPPORTED_LANGUAGES else f"{name} (experimental)", code)
-        for code, name in config.LANGUAGES.items()
-    ]
-
-
-def on_language_change(language: str):
-    urdu = language == "ur"
-    return (
-        gr.update(rtl=urdu, placeholder="یہاں اردو میں لکھیں…" if urdu else "Type what you want your voice to say…"),
-        gr.update(visible=urdu),
-    )
-
-
 def _model_choices() -> list[tuple[str, str]]:
     return [("XTTS-v2 pretrained (zero-shot)", PRETRAINED)] + [
         (f"Fine-tuned: {name}", name) for name in list_finetuned()
@@ -109,14 +91,12 @@ def toggle_generate(consent: bool):
 def generate(
     ref_path: str | None,
     text: str,
-    language: str,
     reduce_noise: bool,
     consent: bool,
     model: str,
     temperature: float,
     speed: float,
     seed: float | None,
-    runon_check: bool = True,
     progress=gr.Progress(),
 ):
     if not consent:
@@ -128,8 +108,6 @@ def generate(
         raise gr.Error("Please enter the text you want to hear (Step 2).")
     if len(text) > config.MAX_TEXT_CHARS:
         raise gr.Error(f"Text is too long ({len(text)} characters). The limit is {config.MAX_TEXT_CHARS}.")
-    if language == "ur" and not has_urdu(text):
-        raise gr.Error("Urdu is selected but the text has no Urdu script. Type in Urdu (اردو), or choose English.")
 
     engine = get_engine()
     progress(0.02, desc="Loading model (first run can take a minute)…")
@@ -154,13 +132,12 @@ def generate(
     res = engine.synthesize(
         text,
         latents,
-        language=language or "en",
+        language=config.LANGUAGE,
         source=model or PRETRAINED,
         temperature=float(temperature),
         speed=float(speed),
         seed=seed_val,
         progress=lambda p, desc=None: progress(p, desc=desc),
-        guard=get_guard(engine.device) if (language == "ur" and runon_check) else None,
     )
 
     _cleanup_old_outputs()
@@ -170,14 +147,6 @@ def generate(
         f"on `{engine.device}` (real-time factor {res.rtf:.2f}) · {len(res.chunks)} segment(s) · "
         f"reference quality: {report.rating}"
     )
-    if res.retries:
-        stats += f" · regenerated {res.retries} sentence attempt(s) that ran on"
-    if res.model_text and res.model_text != text:
-        model_name = config.LANGUAGES.get(res.model_language, res.model_language)
-        stats += (
-            f"\n\n<details><summary>Read by the {model_name} model as</summary>\n\n"
-            f"{res.model_text}\n\n</details>"
-        )
     return str(out_path), gr.update(value=str(out_path), visible=True), stats
 
 
@@ -197,8 +166,13 @@ def build_ui() -> gr.Blocks:
         )
         gr.Markdown(
             "All audio produced here is **AI-generated**. Only clone voices you own or have explicit permission "
-            "to use. Uploaded recordings are processed in temporary storage and deleted automatically.",
+            "to use. Uploaded recordings are processed in temporary storage and deleted automatically after 1 hour.",
             elem_classes="disclosure",
+        )
+        gr.Markdown(
+            "**Acceptable use:** impersonating a person without their permission, fraud and deception are prohibited. "
+            "Label published audio as AI-generated. " + REPORT_MISUSE + " "
+            "_Prototype: there are no user accounts, so do not share the app link with people you don't trust._"
         )
         with gr.Row(equal_height=False):
             with gr.Column(scale=1):
@@ -212,21 +186,13 @@ def build_ui() -> gr.Blocks:
                 quality = gr.Markdown("_Upload or record 10–30 seconds of clear speech to see a quality report._")
 
                 gr.Markdown("### Step 2 · Your words", elem_classes="step-title")
-                language = gr.Dropdown(_language_choices(), value="en", label="Language")
-                with gr.Group(visible=False) as urdu_box:
-                    gr.Markdown(URDU_TIP)
-                    runon_check = gr.Checkbox(
-                        value=True,
-                        label="Check for run-on speech and regenerate if needed (more reliable; adds ~10 s per "
-                        "sentence on CPU)",
-                    )
                 text = gr.Textbox(
                     label="Text to speak",
                     lines=5,
                     max_length=config.MAX_TEXT_CHARS,
                     placeholder="Type what you want your voice to say…",
                 )
-                gr.Examples(EXAMPLE_TEXTS, inputs=[text, language], label="Example scripts")
+                gr.Examples(EXAMPLE_TEXTS, inputs=[text], label="Example scripts")
 
                 with gr.Accordion("Advanced settings", open=False):
                     with gr.Row():
@@ -254,11 +220,10 @@ def build_ui() -> gr.Blocks:
         ref_audio.change(analyze_reference, [ref_audio, reduce_noise], quality)
         reduce_noise.change(analyze_reference, [ref_audio, reduce_noise], quality)
         consent.change(toggle_generate, consent, go)
-        language.change(on_language_change, language, [text, urdu_box])
         refresh.click(lambda: gr.update(choices=_model_choices()), None, model)
         go.click(
             generate,
-            [ref_audio, text, language, reduce_noise, consent, model, temperature, speed, seed, runon_check],
+            [ref_audio, text, reduce_noise, consent, model, temperature, speed, seed],
             [out_audio, out_file, stats],
             concurrency_limit=1,
         )

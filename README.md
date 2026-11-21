@@ -2,9 +2,12 @@
 
 A personalised **voice-cloning** web app. Upload 10–30 seconds of your voice and type any text: the pretrained
 generative speech model **XTTS-v2** synthesises that text in your voice, *zero-shot* (no training needed).
-It supports **English and Urdu**.
+The app is **English-only**. An optional **fine-tuning** pipeline (Kaggle GPU) goes beyond the
+zero-shot, pretrained-weights core; see [docs/ETHICS.md](docs/ETHICS.md) for what that means for consent and
+retention.
+
 The project also includes an experiment suite that measures how recording **length** and **quality** affect the
-cloned voice, plus an optional **fine-tuning** pipeline that runs on a Kaggle GPU.
+cloned voice.
 
 | Stack | Role |
 |---|---|
@@ -58,32 +61,11 @@ python -m myvoice.cli models
 1. **Your voice.** Upload or record a sample. A live quality report shows the duration, estimated SNR, clipping
    and silence, and warns when the sample is too short, noisy, quiet or clipped. An optional *Reduce background
    noise* toggle is available.
-2. **Your words.** Up to 1,000 characters, in **English or Urdu** (Urdu script; the text box switches to
-   right-to-left). The other 15 XTTS languages are marked *experimental*.
+2. **Your words.** Up to 1,000 characters, in English.
 3. **Advanced settings.** Pick the model (pretrained, or any fine-tuned checkpoint in `models/finetuned/`),
    expressiveness, speed and seed.
 4. **Consent.** Generate stays disabled until you confirm the voice is yours or you have permission.
 5. **Listen and download.** The WAV is tagged as AI-generated in both its filename and its RIFF metadata.
-
-## Urdu
-
-XTTS-v2 has no Urdu, but it speaks Hindi, and spoken Urdu and Hindi are the same Hindustani language. MyVoice
-converts Urdu script to Devanagari offline (`myvoice/urdu.py`) and has the Hindi model speak it in your voice:
-
-```
-میں آج بہت خوش ہوں۔  →  मैं आज बहुत ख़ुश हूँ.  →  XTTS-v2 (hi) + your voice
-```
-
-- **Converter:** a lexicon of about 500 common words and verb stems, plus letter rules for everything else. It
-  handles aspirates (بھ→भ), nukta sounds (خ ق غ ز ف), inflections (لکھیں→लिखें), future tense (چلیں گے→चलेंगे),
-  میں as "I" or "in" by context, Urdu digits, and mixed English. CER on held-out sentences is 4.5%; the remaining
-  errors are mostly unwritten short vowels.
-- **Fixing a word:** if a word or name is mispronounced, type it with zer/zabar/pesh, which always take priority:
-  حُذَیفہ → हुज़ैफ़ा. In the app, "Read by the Hindi model as" shows exactly what was spoken.
-- **Run-on fix:** the Hindi model sometimes keeps babbling after a sentence ending in "।". Sentences are sent to
-  it ending in "." instead, which stopped this in every case tested (see `docs/EXPERIMENTS.md`).
-- **Not supported:** Roman Urdu ("aap kaise hain") is read as English.
-- `python -m myvoice.cli synth --consent --lang ur --ref me.wav --text "آپ کیسے ہیں؟"` works from the command line.
 
 ## Kaggle (GPU): experiments, fine-tuning, hosted app
 
@@ -131,7 +113,7 @@ ratings. See [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 ## Tests
 
 ```powershell
-python -m pytest            # 36 fast tests (no model download)
+python -m pytest            # 37 fast tests (no model download)
 python -m pytest -m slow    # real XTTS clone of a LibriSpeech speaker: checks WER < 0.3 and similarity
 ```
 
@@ -151,7 +133,7 @@ docs/           EXPERIMENTS.md · ETHICS.md
 
 The code in this repository is yours. **The XTTS-v2 weights are under the
 [Coqui Public Model License](https://coqui.ai/cpml), which permits non-commercial use only.** Setting
-`COQUI_TOS_AGREED=1` means you accept it. A freemium SaaS model therefore **cannot be
+`COQUI_TOS_AGREED=1` means you accept it. A free-tier/subscription SaaS model therefore **cannot be
 deployed on XTTS-v2 as-is**. A commercial launch would need a commercial licence from the rights holder, or a
 commercially licensed model swapped in behind `XTTSEngine`.
 
@@ -161,5 +143,7 @@ third-party code, so it is off in the local quick config.
 
 ## Responsible use
 
-See [docs/ETHICS.md](docs/ETHICS.md). In short, the app and CLI require explicit consent, every output is labelled
-as AI-generated, and uploads are kept only in temporary storage and deleted within an hour.
+See [docs/ETHICS.md](docs/ETHICS.md). In short, the app and CLI require explicit consent, fine-tuning data is limited to the two authors (both consented), every
+output is labelled as AI-generated, and uploads are kept only in temporary storage and deleted within an hour. The
+app states the acceptable-use rules and a misuse-reporting contact (set `MYVOICE_ABUSE_CONTACT` in `.env`). There are
+no user accounts or access control in this prototype.

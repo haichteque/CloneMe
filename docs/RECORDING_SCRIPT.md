@@ -1,9 +1,8 @@
-# MyVoice AI – 5-minute recording script (English + Urdu)
+# MyVoice AI – recording script (English)
 
-Read this aloud to collect fine-tuning data. It takes about **5 minutes** at a natural pace: about 2.5 minutes of
-English and 2.5 minutes of Urdu. The text covers the sounds of both languages (every Urdu aspirate, ق خ غ ژ ڑ, ں,
-ع), plus numbers, questions, exclamations, and the kind of content you'll generate (intros, lessons,
-announcements).
+Read this aloud to collect fine-tuning data. It takes about **2.5 minutes** at a natural pace. The text covers the
+sounds of English, plus numbers, questions, exclamations, and the kind of content you'll generate (intros, lessons,
+announcements). Fine-tuning wants at least 5 minutes, so read it twice (ideally on different days).
 
 ## Before you record
 
@@ -11,17 +10,17 @@ announcements).
   Background noise hurt similarity more than anything else in our experiments.
 - **Use the same microphone and position for everything**, about 15–25 cm from your mouth and slightly off to the
   side. Use your phone's voice recorder or a USB mic; save as WAV if possible, otherwise M4A or MP3 is fine.
-- **Record one file per section** (`en_1.wav` … `ur_6.wav`). If you stumble, pause, then re-read the whole
+- **Record one file per section** (`en_1.wav`, `en_2.wav`, …). If you stumble, pause, then re-read the whole
   sentence; a retake inside the file is fine. Don't edit the files.
 - **Speak the way you want the clone to sound.** If you want a natural speaking voice, read naturally, not in
   "reading voice". Vary your tone where the text calls for it (questions, excitement).
 - **Leave about 1 second of silence** at the start and end of each file.
-- Put the files in `data/my_voice/finetune/`. Five minutes is the minimum for fine-tuning; if you can, record the
-  whole script a second time on another day, which roughly doubles the data and makes the model more robust.
+- Put the files in `data/my_voice/finetune/`. Five minutes is the minimum for fine-tuning, so record the whole script twice (a second
+  take on another day also makes the model more robust).
 
 ---
 
-## Part 1 · English (about 2.5 minutes)
+## English script (about 2.5 minutes)
 
 **en_1 · Introduction**
 
@@ -62,39 +61,90 @@ to wait. After all, some things never change, and that, she thought, was strange
 
 ---
 
-## Part 2 · اردو (about 2.5 minutes)
+## Extended English script (about 5 minutes, one pass)
 
-**ur_1 · تعارف**
+About 820 words, so one full read meets the 5-minute minimum. Record one file per section (`long_1.wav`, `long_2.wav`,
+…), each 25–40 seconds. Do the same setup as above: quiet room, same mic position, no noise suppression, about
+1 second of silence at each end.
 
-السلام علیکم دوستو! میرا نام حذیفہ ہے، اور یہ میری اپنی آواز ہے۔ آج میں کچھ مختصر عبارتیں پڑھوں گا، تاکہ کمپیوٹر
-یہ سیکھ سکے کہ میں کیسے بولتا ہوں۔ کچھ جملے آسان ہیں، کچھ تھوڑے مشکل، اور کچھ میں نمبر بھی ہیں۔ تو چلیں، شروع
-کرتے ہیں۔
+**long_1 · Introduction**
 
-**ur_2 · روزمرہ زندگی**
+Hello, and welcome! My name is Alex, and I'm about to read for five minutes so that a computer can learn how I
+sound. I'm sitting in a quiet room, the microphone is a hand's width from my face, and I'm speaking at my normal
+pace. I won't rush, and I won't perform. If I make a mistake, I'll pause for a moment and read the sentence again.
+Alright, let's get started, one sentence at a time.
 
-صبح سویرے میں اٹھتا ہوں، منہ ہاتھ دھوتا ہوں، اور گرم گرم چائے پیتا ہوں۔ پھر ناشتے میں پراٹھا اور انڈا کھاتا
-ہوں۔ امی کہتی ہیں کہ ناشتہ کبھی نہیں چھوڑنا چاہیے۔ دوپہر کو دفتر میں کام زیادہ ہوتا ہے، لیکن شام کو دوستوں کے ساتھ
-باہر گھومنے جانا مجھے بہت اچھا لگتا ہے۔
+**long_2 · Explaining something**
 
-**ur_3 · سبق سمجھانا**
+The water cycle never really stops. Heat from the sun turns water in oceans, lakes and rivers into vapor, which
+rises into the cooler air above. There, it condenses into tiny droplets that gather as clouds. When those droplets
+grow heavy enough, they fall as rain, snow, or hail. Some of that water soaks into the ground and feeds the plants,
+some runs into streams, and eventually, almost all of it finds its way back to the sea, ready to begin the journey
+again.
 
-پانی تین حالتوں میں پایا جاتا ہے: ٹھوس، مائع اور گیس۔ جب پانی کو ٹھنڈا کیا جائے تو وہ برف بن جاتا ہے، اور جب
-اسے گرم کیا جائے تو بھاپ بن کر اڑ جاتا ہے۔ یہی بھاپ اوپر جا کر بادل بناتی ہے، اور پھر بارش کی صورت میں واپس زمین
-پر آتی ہے۔
+**long_3 · Numbers and details**
 
-**ur_4 · اعلان اور نمبر**
+Please listen carefully to the following details. Flight two eighteen to Dubai departs from gate forty-seven at six
+fifteen a.m. on the third of March. The ticket price is four hundred and eighty-five dollars, plus a service fee of
+nineteen ninety-nine. Your booking reference is B, K, seven, two, nine, Q. If you need help, call one eight hundred,
+five five five, zero one four two, or write to support at example dot com. The office is open from nine to five,
+Monday through Friday.
 
-توجہ فرمائیں! کل صبح نو بجے اسکول کے میدان میں سالانہ کھیلوں کا مقابلہ ہوگا۔ تقریباً تین سو طلبہ حصہ لیں گے۔
-داخلہ مفت ہے، لیکن گاڑی کھڑی کرنے کے پچاس روپے لگیں گے۔ مزید معلومات کے لیے صفر تین سو، ایک دو تین، چار پانچ
-چھ سات پر رابطہ کریں۔
+**long_4 · Conversation and emotion**
 
-**ur_5 · بات چیت اور جذبات**
+Hey, did you hear the news? We got the contract! I can't believe it. Three months of work, and it finally paid off.
+Wait, why are you laughing? Oh, you already knew. Of course you did. Hmm, no, I'm not upset, I'm just a little bit
+jealous that you found out first. Anyway, thank you, really. Let's celebrate tonight. Where do you want to go?
+Somewhere quiet, or somewhere loud and ridiculous?
 
-ارے واہ! تم نے واقعی یہ سب خود بنایا ہے؟ کمال کر دیا یار! سچ بتاؤں تو مجھے یقین نہیں آ رہا۔ اچھا، اچھا، ناراض
-مت ہو، میں تو بس حیران ہوں۔ ہمم… ٹھیک ہے، مان گیا۔ لیکن اگلی بار مجھے بھی ساتھ لے کر چلنا، ٹھیک ہے؟
+**long_5 · Tricky sounds**
 
-**ur_6 · مشکل آوازیں**
+Peter Piper picked a peck of pickled peppers. How much wood would a woodchuck chuck if a woodchuck could chuck wood?
+Red lorry, yellow lorry, red lorry, yellow lorry. Six slippery snails slid slowly seaward. Fresh fried fish, fish
+fresh fried, fried fish fresh, fish fried fresh. The sixth sick sheikh's sixth sheep is sick. Round the rugged
+rocks, the ragged rascal ran. Toy boat, toy boat, toy boat.
 
-قلم، قسمت اور قریب۔ خوشی، خبر اور خواب۔ غلط، غریب اور باغ۔ ژالہ باری اور ٹیلی ویژن۔ پہاڑ پر گاڑی آہستہ چڑھ
-رہی تھی۔ بھائی نے پھول توڑے، تھکا ہوا ٹھیلے والا جھیل کے کنارے چھت کے نیچے دھوپ سے بچ رہا تھا، اور ڈھول کی آواز
-گھر تک آ رہی تھی۔ علم، عزت اور عید، ہاں، یہ سب میں نے پڑھ لیا!
+**long_6 · Storytelling**
+
+Long ago, in a small village beside the river, there lived an old clockmaker named Samir. Every morning, he opened
+his tiny shop, wound each clock by hand, and listened to them tick together like rain on a roof. One winter
+evening, a young girl came in, shivering, holding a broken watch. It had belonged to her grandfather, she said, and
+it had stopped the day he died. Samir studied it quietly for a long while. Then he smiled gently and said, "I can
+fix the watch, but I can't promise it will keep perfect time." Some things, he explained, are worth keeping simply
+because they remind us of someone.
+
+**long_7 · Instructions**
+
+To make a good cup of tea, start with fresh, cold water. Bring it to a boil, then let it rest for about thirty
+seconds. Warm the cup first, add one teaspoon of tea leaves, and pour the water over them. Now, be patient. Let it
+steep for three to four minutes, no longer, or it will turn bitter. Remove the leaves, add a splash of milk if you
+like, and stir. Take a slow sip, and enjoy the quiet moment.
+
+**long_8 · News bulletin**
+
+Good evening, and welcome to the six o'clock bulletin. Heavy rain is expected across the northern region overnight,
+with up to fifty millimeters forecast by morning. Officials are advising drivers to avoid low-lying roads, and
+several schools will remain closed on Thursday. In sports, the home team won two to one, with a thrilling goal in the
+final minute. And finally, the city library has announced extended opening hours, starting next week. That's all for
+now. Thank you for watching, and good night.
+
+**long_9 · Calm and reflective**
+
+Sometimes the best thing you can do is slow down. Take a deep breath, and notice the sounds around you: a distant
+car, a soft breeze, your own steady heartbeat. Nothing needs to be solved in this moment. Tomorrow will bring its
+own questions, and you will meet them with a clearer mind. For now, it's enough to simply be here, quiet, calm, and
+a little bit grateful.
+
+**long_10 · Questions and exclamations**
+
+Why is the sky blue? Can we really go there tomorrow? What on earth is that noise? Incredible! Absolutely not!
+Please, stop! Is it really that easy? Yes, it is. You're kidding me! Well, that's one way to do it. Who left the
+door open? Never mind. Congratulations, you did it!
+
+**long_11 · Closing**
+
+Thank you for listening. That was the last passage. If you can hear this, the recording is finished, and the
+computer now has a lot to learn from. I hope it sounds like me, only a little more patient. Goodbye for now, and
+take care.
+
+---

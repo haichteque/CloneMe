@@ -4,9 +4,6 @@ __pycache__/
 .pytest_cache/
 .env
 kaggle.json
-data/my_voice/**
-!data/my_voice/**/
-!data/my_voice/README.md
 data/cache/
 models/
 outputs/
