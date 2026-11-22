@@ -136,6 +136,13 @@ of noisy speech. If noise is unavoidable, use a longer sample and enable noise r
 _Pending: needs recordings in `data/my_voice/finetune/` and `.../eval/me/`, then `push finetune` followed by
 `push eval --with-finetuned`._
 
+### Accent fine-tune (`my-voice-pk`)
+
+_Pending the Kaggle run: compare `my-voice` and `my-voice-pk` on the same text and reference (side-by-side samples
+from the finetune kernel; `push eval --with-finetuned` for SECS against the speaker's own reference). Success means
+speaker similarity to the reference is not noticeably lower than `my-voice` while the accent is closer to Pakistani
+English. Training data: your own recordings (repeated) plus Speech Accent Archive and UrduSpeech EngPk clips._
+
 ## Threats to validity
 
 - SECS from a single encoder is a proxy. Pair it with the human listening test before drawing firm conclusions.

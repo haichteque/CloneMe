@@ -8,6 +8,9 @@ KAGGLE_USERNAME is always needed to build dataset/kernel ids.
     python scripts/kaggle_ops.py upload-voice                # data/my_voice -> private dataset <user>/myvoice-recordings
     python scripts/kaggle_ops.py push eval --config quick --wait      # run experiments on a GPU, fetch results
     python scripts/kaggle_ops.py push finetune --name my-voice --epochs 10 --wait
+    python scripts/kaggle_ops.py upload-corpus               # data/pk_corpus -> private dataset <user>/myvoice-pk
+    python scripts/kaggle_ops.py upload-models --name my-voice   # models/finetuned/<name> -> <user>/myvoice-models
+    python scripts/kaggle_ops.py push finetune --name my-voice-pk --base my-voice --corpus --repeat-own 4 --wait
     python scripts/kaggle_ops.py push app                    # saves the app notebook (open it on kaggle.com, Run All)
     python scripts/kaggle_ops.py status eval
     python scripts/kaggle_ops.py fetch finetune              # checkpoint -> models/finetuned/<name>/
@@ -49,6 +52,9 @@ BUILD = ROOT / "build" / "kaggle"
 OUT = ROOT / "outputs" / "kaggle"
 SRC_SLUG = "myvoice-src"
 VOICE_SLUG = "myvoice-recordings"
+CORPUS_SLUG = "myvoice-pk"
+MODELS_SLUG = "myvoice-models"
+AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".webm", ".opus"}
 # Kaggle derives the kernel slug from the title, so these must stay in sync with TITLES.
 KERNELS = {"app": "myvoice-ai-app", "eval": "myvoice-ai-eval", "finetune": "myvoice-ai-finetune"}
 TITLES = {"app": "MyVoice AI App", "eval": "MyVoice AI Eval", "finetune": "MyVoice AI Finetune"}
@@ -126,7 +132,7 @@ def cmd_check(_a) -> None:
     user = username()
     kg("datasets", "list", "--mine", "--max-size", "1", capture=True, check=True)
     print(f"✓ Kaggle credentials work for user '{user}'.")
-    for slug in (SRC_SLUG, VOICE_SLUG):
+    for slug in (SRC_SLUG, VOICE_SLUG, CORPUS_SLUG, MODELS_SLUG):
         print(f"  {user}/{slug}: {'exists' if dataset_exists(f'{user}/{slug}') else 'not uploaded yet'}")
 
 
@@ -158,6 +164,37 @@ def cmd_upload_voice(a) -> None:
     publish_dataset(VOICE_SLUG, "MyVoice AI recordings", stage, f"recordings {time.strftime('%Y-%m-%d %H:%M')}")
 
 
+def cmd_upload_corpus(a) -> None:
+    require_credentials()
+    src = Path(a.dir)
+    # idea_local_only/ holds IDEA clips whose terms forbid redistribution: never upload them.
+    audio = [p for p in src.rglob("*") if p.is_file() and p.suffix.lower() in AUDIO_EXTS
+             and "idea_local_only" not in p.parts]
+    if not audio:
+        sys.exit(f"No audio under {src}. Run scripts/fetch_pk_corpus.py first.")
+    print(f"Uploading {len(audio)} clips from {src} to a PRIVATE Kaggle dataset.")
+    stage = BUILD / "corpus"
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir(parents=True)
+    for sub in sorted(p for p in src.iterdir() if p.is_dir() and p.name != "idea_local_only"):
+        _copytree(sub, stage / sub.name)
+    for f in ("manifest.csv",):
+        if (src / f).is_file():
+            shutil.copy(src / f, stage / f)
+    publish_dataset(CORPUS_SLUG, "MyVoice AI accent corpus", stage, f"corpus {time.strftime('%Y-%m-%d %H:%M')}")
+
+
+def cmd_upload_models(a) -> None:
+    require_credentials()
+    src = ROOT / "models" / "finetuned" / a.name
+    if not (src / "model.pth").is_file():
+        sys.exit(f"{src}/model.pth not found - fetch or train that model first.")
+    stage = BUILD / "models"
+    shutil.rmtree(stage, ignore_errors=True)
+    _copytree(src, stage / a.name)
+    publish_dataset(MODELS_SLUG, "MyVoice AI fine-tuned models", stage, f"model {a.name} {time.strftime('%Y-%m-%d %H:%M')}")
+
+
 def _kernel_ref(kind: str) -> str:
     return f"{username()}/{KERNELS[kind]}"
 
@@ -180,6 +217,10 @@ def cmd_push(a) -> None:
         "batch": a.batch_size,
         "grad_accum": a.grad_accum,
         "utmos": bool(a.utmos),
+        "base": a.base,
+        "corpus": bool(a.corpus),
+        "repeat_own": a.repeat_own,
+        "max_repeat_text": a.max_repeat_text,
     }
     if params["tos"] != "1":
         print("WARNING: COQUI_TOS_AGREED != 1 in .env; the notebook will not be able to download XTTS-v2.")
@@ -190,6 +231,13 @@ def cmd_push(a) -> None:
         datasets.append(voice_ref)
     elif kind == "finetune":
         sys.exit(f"{voice_ref} not found - run `upload-voice` with recordings in data/my_voice/finetune first.")
+    if kind == "finetune":
+        for flag, slug, hint in ((a.corpus, CORPUS_SLUG, "upload-corpus"), (a.base, MODELS_SLUG, "upload-models")):
+            ref = f"{user}/{slug}"
+            if flag and not dataset_exists(ref):
+                sys.exit(f"{ref} not found - run `{hint}` first.")
+            if flag:
+                datasets.append(ref)
     kernel_sources = []
     if kind in ("eval", "app") and a.with_finetuned:
         kernel_sources.append(_kernel_ref("finetune"))
@@ -289,6 +337,13 @@ def main(argv: list[str] | None = None) -> int:
     uv.add_argument("--dir", default=str(ROOT / "data" / "my_voice"))
     uv.set_defaults(func=cmd_upload_voice)
 
+    uc = sub.add_parser("upload-corpus")
+    uc.add_argument("--dir", default=str(ROOT / "data" / "pk_corpus"))
+    uc.set_defaults(func=cmd_upload_corpus)
+    um = sub.add_parser("upload-models")
+    um.add_argument("--name", default="my-voice")
+    um.set_defaults(func=cmd_upload_models)
+
     ps = sub.add_parser("push")
     ps.add_argument("kind", choices=list(KERNELS))
     ps.add_argument("--config", default="default", help="eval config name (default|quick)")
@@ -297,6 +352,10 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--epochs", type=int, default=10)
     ps.add_argument("--batch-size", type=int, default=4)
     ps.add_argument("--grad-accum", type=int, default=1)
+    ps.add_argument("--base", default="", help="finetune: continue from this model in the myvoice-models dataset")
+    ps.add_argument("--corpus", action="store_true", help="finetune: also train on the myvoice-pk accent corpus")
+    ps.add_argument("--repeat-own", type=int, default=1, help="finetune: repeat your own rows N x (with --corpus)")
+    ps.add_argument("--max-repeat-text", type=int, default=10, help="finetune: cap identical sentences per corpus")
     ps.add_argument("--with-finetuned", action="store_true", help="attach the finetune kernel's output")
     ps.add_argument("--utmos", action="store_true",
                     help="eval: also score UTMOS naturalness (runs tarepan/SpeechMOS code via torch.hub)")

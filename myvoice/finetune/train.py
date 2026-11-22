@@ -53,6 +53,21 @@ def export_checkpoint(trainer_ckpt: Path, dest: Path, fp16: bool = True) -> Path
     return dest
 
 
+def seed_base_checkpoint(init_ckpt: Path, work: Path) -> Path:
+    """Place a previous fine-tune where ``train_gpt`` looks for the base XTTS files so it continues from it.
+
+    ``train_gpt`` only downloads the stock model.pth / vocab.json / config.json when they are missing.
+    """
+    base = work / "run" / "training" / "XTTS_v2.0_original_model_files"
+    base.mkdir(parents=True, exist_ok=True)
+    for name in ("model.pth", "vocab.json", "config.json"):
+        src = Path(init_ckpt) / name
+        if not src.is_file():
+            raise SystemExit(f"--init-ckpt {init_ckpt} is missing {name}")
+        shutil.copyfile(src, base / name)
+    return base
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data", required=True, type=Path, help="output of myvoice.finetune.prepare")
@@ -63,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--batch-size", type=int, default=4)
     p.add_argument("--grad-accum", type=int, default=1)
     p.add_argument("--max-audio-seconds", type=float, default=11.6)
+    p.add_argument("--init-ckpt", type=Path, help="continue from this fine-tuned checkpoint folder instead of stock XTTS-v2")
+    p.add_argument("--reference", type=Path, help="clip to save as reference.wav (default: longest training sentence)")
     p.add_argument("--fp32", action="store_true", help="export full-precision weights (≈1.8 GB instead of ≈0.9 GB)")
     p.add_argument("--cleanup", action="store_true", help="delete the training run directory afterwards")
     a = p.parse_args(argv)
@@ -77,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
     if not train_csv.is_file():
         raise SystemExit(f"{train_csv} not found; run myvoice.finetune.prepare first")
     work = a.out / f"_run_{a.name}"
+    if a.init_ckpt:
+        seed_base_checkpoint(a.init_ckpt, work)
     t0 = time.time()
     config_path, _orig_ckpt, vocab_path, run_dir, speaker_ref = train_gpt(
         a.language, a.epochs, a.batch_size, a.grad_accum, str(train_csv), str(eval_csv), str(work),
@@ -90,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     export_checkpoint(best, dest / "model.pth", fp16=not a.fp32)
     shutil.copy(config_path, dest / "config.json")
     shutil.copy(vocab_path, dest / "vocab.json")
-    shutil.copy(speaker_ref, dest / "reference.wav")
+    shutil.copy(a.reference or speaker_ref, dest / "reference.wav")
 
     losses = {}
     log = next(Path(run_dir).rglob("trainer_0_log.txt"), None)
@@ -104,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
                         pass
     dataset_info = a.data / "dataset_info.json"
     info = {
-        "name": a.name, "base_model": "XTTS-v2", "language": a.language, "epochs": a.epochs,
+        "name": a.name, "base_model": a.init_ckpt.name if a.init_ckpt else "XTTS-v2", "language": a.language, "epochs": a.epochs,
         "batch_size": a.batch_size, "grad_accum": a.grad_accum, "lr": 5e-6, "train_minutes": round(elapsed / 60, 1),
         "source_checkpoint": best.name, "fp16_export": not a.fp32, "final_eval_losses": losses,
         "dataset": json.loads(dataset_info.read_text()) if dataset_info.is_file() else None,

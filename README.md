@@ -83,6 +83,23 @@ python scripts/kaggle_ops.py push eval --with-finetuned --name my-voice --speake
 python scripts/kaggle_ops.py push app [--with-finetuned]                # then open the link, Run All, use the gradio.live URL
 ```
 
+### Optional: accent fine-tune on Pakistani-accented English (`my-voice-pk`)
+
+Continues from an existing fine-tuned checkpoint and mixes your own recordings back in so your voice is kept.
+Data comes from public corpora (see [docs/ETHICS.md](docs/ETHICS.md) for licences; non-commercial use only):
+
+```powershell
+python scripts/fetch_pk_corpus.py saa                 # Speech Accent Archive, Pakistan-born speakers (CC BY-NC-SA)
+python scripts/fetch_pk_corpus.py urdu --max-hours 2  # UrduSpeech Pakistani-accented English subset (CC BY)
+python scripts/fetch_pk_corpus.py cv --dir <extracted Common Voice en>   # optional; South-Asian accent, CC0
+python scripts/fetch_pk_corpus.py summary             # hours and speakers per source
+
+python scripts/kaggle_ops.py upload-src
+python scripts/kaggle_ops.py upload-corpus            # data/pk_corpus -> private dataset <you>/myvoice-pk
+python scripts/kaggle_ops.py upload-models --name my-voice   # base checkpoint -> <you>/myvoice-models
+python scripts/kaggle_ops.py push finetune --name my-voice-pk --base my-voice --corpus --repeat-own 4 --epochs 4 --wait
+```
+
 Re-run `upload-src` after any code change. The notebooks are generated from `kaggle/notebooks.py`;
 `python kaggle/notebooks.py` writes inspectable copies to `kaggle/<kind>/notebook.ipynb`.
 
