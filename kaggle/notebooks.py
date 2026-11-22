@@ -128,13 +128,20 @@ FINETUNE_CELLS = [
     "a compact checkpoint to `finetuned/<name>/` in the output.\n\n"
     "Requires: GPU, Internet ON, datasets `myvoice-src` and `myvoice-recordings` (with a `finetune/` folder of "
     "5–20 minutes of clean speech).",
-    "code:EXTRA_PIP = ['faster-whisper>=1.1', 'tensorboard']\nCOQUI_TOS_AGREED = {tos!r}\n" + BOOTSTRAP,
+    "code:EXTRA_PIP = ['faster-whisper>=1.1', 'tensorboard', 'nvidia-cublas-cu12', 'nvidia-cudnn-cu12']\n"
+    "COQUI_TOS_AGREED = {tos!r}\n" + BOOTSTRAP,
     "code:NAME = {ft_name!r}\nEPOCHS = {epochs}\nBATCH = {batch}\nGRAD_ACCUM = {grad_accum}\nLANG = 'en'\n"
     "assert RECORDINGS is not None and (RECORDINGS / 'finetune').is_dir(), 'attach myvoice-recordings with a finetune/ folder'\n"
     "DATA = WORK / 'ft_data'\n"
+    "# CTranslate2 (faster-whisper) needs CUDA 12 cuBLAS/cuDNN, which Kaggle's image may lack: use the pip wheels.\n"
+    "import glob, site\n"
+    "_libs = [d for sp in site.getsitepackages() for d in glob.glob(sp + '/nvidia/*/lib')]\n"
+    "os.environ['LD_LIBRARY_PATH'] = os.pathsep.join(_libs + [os.environ.get('LD_LIBRARY_PATH', '')])\n"
     "run([sys.executable, '-m', 'myvoice.finetune.prepare', '--input', RECORDINGS / 'finetune', '--out', DATA,\n"
     "     '--language', LANG, '--whisper', 'large-v3'])",
-    "code:run([sys.executable, '-m', 'myvoice.finetune.train', '--data', DATA, '--name', NAME, '--out', WORK / 'finetuned',\n"
+    "code:# Kaggle's T4 option exposes 2 GPUs; Coqui's Trainer refuses to start unless one is chosen.\n"
+    "os.environ['CUDA_VISIBLE_DEVICES'] = '0'\n"
+    "run([sys.executable, '-m', 'myvoice.finetune.train', '--data', DATA, '--name', NAME, '--out', WORK / 'finetuned',\n"
     "     '--epochs', EPOCHS, '--batch-size', BATCH, '--grad-accum', GRAD_ACCUM, '--language', LANG, '--cleanup'])",
     "code:# Side-by-side samples: pretrained zero-shot vs fine-tuned, same reference and seed\n"
     "import json\n"
