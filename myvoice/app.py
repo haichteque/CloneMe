@@ -18,7 +18,7 @@ from pathlib import Path
 import gradio as gr
 
 from myvoice import config
-from myvoice.audio import AudioValidationError, analyze, load_audio, preprocess
+from myvoice.audio import AudioValidationError, analyze, load_audio, preprocess, save_wav
 from myvoice.disclosure import disclosure_filename, write_disclosed_wav
 from myvoice.engine import PRETRAINED, get_engine, list_finetuned
 
@@ -69,6 +69,24 @@ def _cleanup_old_outputs() -> None:
 
 
 # --------------------------------------------------------------------------------------- callbacks
+def file_to_reference(video_path: str | None):
+    """Decode an uploaded audio/video file (WAV, MP3, M4A, MP4, WhatsApp audio...) into a WAV sample.
+
+    gr.Audio only accepts audio/* uploads in the browser (rejecting e.g. .mp4), so uploads go through a
+    gr.File box and the converted WAV is shown in the (microphone-only) Audio widget.
+    """
+    if not video_path:
+        return gr.update()
+    try:
+        y = load_audio(video_path, config.COND_SR)
+    except AudioValidationError as exc:
+        raise gr.Error(str(exc)) from exc
+    _OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out = _OUT_DIR / f"ref_{Path(video_path).stem}_{int(time.time())}.wav"
+    save_wav(out, y, config.COND_SR)
+    return str(out)
+
+
 def analyze_reference(ref_path: str | None, reduce_noise: bool) -> str:
     if not ref_path:
         return "_Upload or record 10–30 seconds of clear speech to see a quality report._"
@@ -177,8 +195,14 @@ def build_ui() -> gr.Blocks:
         with gr.Row(equal_height=False):
             with gr.Column(scale=1):
                 gr.Markdown("### Step 1 · Your voice", elem_classes="step-title")
+                upload_box = gr.File(
+                    label="Upload a voice sample (WAV, MP3, M4A, OGG, FLAC, WebM, MP4, MOV, WhatsApp audio…)",
+                    file_count="single",
+                    file_types=["audio", "video", ".mp4", ".m4a", ".mov", ".m4v", ".mkv", ".webm", ".opus",
+                                ".ogg", ".oga", ".mp3", ".wav", ".flac", ".aac", ".amr", ".3gp"],
+                )
                 ref_audio = gr.Audio(
-                    sources=["upload", "microphone"],
+                    sources=["microphone"],
                     type="filepath",
                     label="Voice sample (10–30 s of clear speech)",
                 )
@@ -217,6 +241,7 @@ def build_ui() -> gr.Blocks:
                     "10–30 seconds of speech gives the best similarity."
                 )
 
+        upload_box.upload(file_to_reference, upload_box, ref_audio)
         ref_audio.change(analyze_reference, [ref_audio, reduce_noise], quality)
         reduce_noise.change(analyze_reference, [ref_audio, reduce_noise], quality)
         consent.change(toggle_generate, consent, go)

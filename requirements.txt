@@ -7,6 +7,7 @@ torchaudio>=2.2
 gradio>=5.0,<7
 librosa>=0.11
 soundfile>=0.12
+av>=12  # decodes mp4/m4a/webm audio without a system FFmpeg
 noisereduce>=3.0
 pysbd>=0.3.4
 python-dotenv>=1.0
