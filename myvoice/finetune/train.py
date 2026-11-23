@@ -53,6 +53,21 @@ def export_checkpoint(trainer_ckpt: Path, dest: Path, fp16: bool = True) -> Path
     return dest
 
 
+def export_best_so_far(run_dir: Path, dest: Path, fp16: bool = True) -> str | None:
+    """Export the newest ``best_model*.pth`` as a small inference checkpoint, then delete the trainer files.
+
+    Trainer checkpoints carry optimizer state (~5 GB), so keeping them fills Kaggle's disk. The fp16 export
+    (~1 GB) is enough to continue from later (``--init-ckpt``) or to synthesise with. Returns the source name.
+    """
+    cands = sorted(Path(run_dir).rglob("best_model*.pth"), key=lambda p: p.stat().st_mtime)
+    if not cands:
+        return None
+    export_checkpoint(cands[-1], dest / "model.pth", fp16=fp16)
+    for c in cands:
+        c.unlink(missing_ok=True)
+    return cands[-1].name
+
+
 def seed_base_checkpoint(init_ckpt: Path, work: Path) -> Path:
     """Place a previous fine-tune where ``train_gpt`` looks for the base XTTS files so it continues from it.
 
@@ -89,6 +104,41 @@ def main(argv: list[str] | None = None) -> int:
 
     patch_coqui_audio_io()
     from TTS.demos.xtts_ft_demo.utils.gpt_train import train_gpt
+    from TTS.demos.xtts_ft_demo.utils import gpt_train
+
+    # The stock recipe keeps a periodic checkpoint next to the best model (~5 GB each with optimizer
+    # state), which fills Kaggle's ~20 GB working disk mid-run. Keep only the best model.
+    _stock_config = gpt_train.GPTTrainerConfig
+
+    def _lean_config(*args, **kwargs):
+        kwargs.update(save_step=10**9, save_checkpoints=False)  # override what train_gpt passes
+        return _stock_config(*args, **kwargs)
+
+    gpt_train.GPTTrainerConfig = _lean_config
+
+    dest = a.out / a.name
+    dest.mkdir(parents=True, exist_ok=True)
+    exported: dict[str, str] = {}
+    _stock_trainer = gpt_train.Trainer
+
+    class _ExportingTrainer(_stock_trainer):
+        """After each epoch's best-model save, export a small model so an interrupted run is still usable."""
+
+        def save_best_model(self) -> None:
+            super().save_best_model()
+            src = export_best_so_far(Path(self.output_path), dest, fp16=not a.fp32)
+            if src is None:
+                return
+            exported["source"] = src
+            for f, target in ((Path(self.output_path) / "config.json", "config.json"),
+                              (Path(self.config.model_args.tokenizer_file), "vocab.json")):
+                if f.is_file():
+                    shutil.copy(f, dest / target)
+            if a.reference:
+                shutil.copy(a.reference, dest / "reference.wav")
+            logger.info("Epoch %s: exported %s to %s", self.epochs_done, src, dest / "model.pth")
+
+    gpt_train.Trainer = _ExportingTrainer
 
     train_csv, eval_csv = a.data / "metadata_train.csv", a.data / "metadata_eval.csv"
     if not train_csv.is_file():
@@ -97,16 +147,24 @@ def main(argv: list[str] | None = None) -> int:
     if a.init_ckpt:
         seed_base_checkpoint(a.init_ckpt, work)
     t0 = time.time()
-    config_path, _orig_ckpt, vocab_path, run_dir, speaker_ref = train_gpt(
-        a.language, a.epochs, a.batch_size, a.grad_accum, str(train_csv), str(eval_csv), str(work),
-        max_audio_length=int(a.max_audio_seconds * 22050),
-    )
+    try:
+        config_path, _orig_ckpt, vocab_path, run_dir, speaker_ref = train_gpt(
+            a.language, a.epochs, a.batch_size, a.grad_accum, str(train_csv), str(eval_csv), str(work),
+            max_audio_length=int(a.max_audio_seconds * 22050),
+        )
+    except BaseException:
+        if a.cleanup:  # a crash still leaves the last per-epoch export in dest; drop the bulky run dir
+            shutil.rmtree(work, ignore_errors=True)
+        if (dest / "model.pth").is_file():
+            logger.error("Training failed, but the last finished epoch is saved in %s (continue with --init-ckpt)", dest)
+        raise
     elapsed = time.time() - t0
 
-    dest = a.out / a.name
-    dest.mkdir(parents=True, exist_ok=True)
-    best = _latest_checkpoint(Path(run_dir))
-    export_checkpoint(best, dest / "model.pth", fp16=not a.fp32)
+    best_name = exported.get("source")
+    if best_name is None:  # e.g. the epoch hook never fired: fall back to whatever the trainer left behind
+        best = _latest_checkpoint(Path(run_dir))
+        export_checkpoint(best, dest / "model.pth", fp16=not a.fp32)
+        best_name = best.name
     shutil.copy(config_path, dest / "config.json")
     shutil.copy(vocab_path, dest / "vocab.json")
     shutil.copy(a.reference or speaker_ref, dest / "reference.wav")
@@ -125,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     info = {
         "name": a.name, "base_model": a.init_ckpt.name if a.init_ckpt else "XTTS-v2", "language": a.language, "epochs": a.epochs,
         "batch_size": a.batch_size, "grad_accum": a.grad_accum, "lr": 5e-6, "train_minutes": round(elapsed / 60, 1),
-        "source_checkpoint": best.name, "fp16_export": not a.fp32, "final_eval_losses": losses,
+        "source_checkpoint": best_name, "fp16_export": not a.fp32, "final_eval_losses": losses,
         "dataset": json.loads(dataset_info.read_text()) if dataset_info.is_file() else None,
     }
     (dest / "train_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")

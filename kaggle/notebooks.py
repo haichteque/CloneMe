@@ -156,6 +156,8 @@ FINETUNE_CELLS = [
     "if BASE:\n"
     "    MODELS = unpack(dataset_dir('myvoice-models'))\n"
     "    BASE_DIR = MODELS / BASE if MODELS is not None else None\n"
+    "    if MODELS is not None and not (BASE_DIR / 'model.pth').is_file() and (MODELS / 'model.pth').is_file():\n"
+    "        BASE_DIR = MODELS  # Kaggle auto-extracts the uploaded zip, so files sit at the dataset root\n"
     "    assert BASE_DIR is not None and (BASE_DIR / 'model.pth').is_file(), f'attach myvoice-models containing {{BASE}}/model.pth'\n"
     "    own = sorted(DATA.glob('wavs/me__*.wav'), key=lambda f: f.stat().st_size)  # your own voice as the reference\n"
     "    cmd += ['--init-ckpt', BASE_DIR] + (['--reference', own[-1]] if own else [])\n"
