@@ -24,11 +24,30 @@ class AudioValidationError(ValueError):
 # --------------------------------------------------------------------------------------------
 
 
+def _decode_with_av(path: Path) -> tuple[np.ndarray, int]:
+    """Decode the first audio stream of any container (mp4, m4a, webm, mov...) via PyAV."""
+    import av
+
+    chunks: list[np.ndarray] = []
+    with av.open(str(path)) as container:
+        stream = next(s for s in container.streams if s.type == "audio")
+        sr = int(stream.rate)
+        resampler = av.AudioResampler(format="fltp", layout="mono", rate=sr)
+        for frame in container.decode(stream):
+            for out in resampler.resample(frame):
+                chunks.append(out.to_ndarray().reshape(-1))
+        for out in resampler.resample(None):
+            chunks.append(out.to_ndarray().reshape(-1))
+    if not chunks:
+        raise ValueError("no audio decoded")
+    return np.concatenate(chunks).astype(np.float32), sr
+
+
 def load_audio(path: str | Path, sr: int = config.COND_SR) -> np.ndarray:
     """Load any supported audio file as mono float32 at ``sr``.
 
-    soundfile (libsndfile) handles WAV/FLAC/OGG/MP3 without FFmpeg; other containers (m4a, webm...)
-    fall back to librosa/audioread, which needs FFmpeg on PATH.
+    soundfile (libsndfile) handles WAV/FLAC/OGG/MP3 without FFmpeg; other containers (mp4, m4a, webm...)
+    are decoded with PyAV (bundles FFmpeg), then librosa/audioread (needs FFmpeg on PATH) as a last resort.
     """
     path = Path(path)
     if not path.is_file():
@@ -38,11 +57,14 @@ def load_audio(path: str | Path, sr: int = config.COND_SR) -> np.ndarray:
         y = y.mean(axis=1)
     except Exception:
         try:
-            y, file_sr = librosa.load(str(path), sr=None, mono=True)
-        except Exception as exc:
-            raise AudioValidationError(
-                f"Could not decode '{path.name}'. Use WAV, FLAC, OGG or MP3 (or install FFmpeg)."
-            ) from exc
+            y, file_sr = _decode_with_av(path)
+        except Exception:
+            try:
+                y, file_sr = librosa.load(str(path), sr=None, mono=True)
+            except Exception as exc:
+                raise AudioValidationError(
+                    f"Could not decode '{path.name}'. Use WAV, FLAC, OGG, MP3, M4A or MP4 (or install FFmpeg)."
+                ) from exc
     if y.size == 0:
         raise AudioValidationError("The audio file is empty.")
     if file_sr != sr:

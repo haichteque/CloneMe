@@ -131,23 +131,43 @@ FINETUNE_CELLS = [
     "code:EXTRA_PIP = ['faster-whisper>=1.1', 'tensorboard', 'nvidia-cublas-cu12', 'nvidia-cudnn-cu12']\n"
     "COQUI_TOS_AGREED = {tos!r}\n" + BOOTSTRAP,
     "code:NAME = {ft_name!r}\nEPOCHS = {epochs}\nBATCH = {batch}\nGRAD_ACCUM = {grad_accum}\nLANG = 'en'\n"
+    "BASE = {base!r}                      # continue from this fine-tuned checkpoint ('' = stock XTTS-v2)\n"
+    "CORPUS = {corpus!r}                  # also train on the myvoice-pk accent corpus\n"
+    "REPEAT_OWN = {repeat_own}            # repeat your own rows N x in training\n"
+    "MAX_REPEAT_TEXT = {max_repeat_text}  # cap identical sentences from other speakers (0 = no cap)\n"
     "assert RECORDINGS is not None and (RECORDINGS / 'finetune').is_dir(), 'attach myvoice-recordings with a finetune/ folder'\n"
     "DATA = WORK / 'ft_data'\n"
     "# CTranslate2 (faster-whisper) needs CUDA 12 cuBLAS/cuDNN, which Kaggle's image may lack: use the pip wheels.\n"
     "import glob, site\n"
     "_libs = [d for sp in site.getsitepackages() for d in glob.glob(sp + '/nvidia/*/lib')]\n"
     "os.environ['LD_LIBRARY_PATH'] = os.pathsep.join(_libs + [os.environ.get('LD_LIBRARY_PATH', '')])\n"
-    "run([sys.executable, '-m', 'myvoice.finetune.prepare', '--input', RECORDINGS / 'finetune', '--out', DATA,\n"
-    "     '--language', LANG, '--whisper', 'large-v3'])",
+    "cmd = [sys.executable, '-m', 'myvoice.finetune.prepare', '--input', RECORDINGS / 'finetune', '--out', DATA,\n"
+    "       '--language', LANG, '--whisper', 'large-v3']\n"
+    "if CORPUS:\n"
+    "    PK = unpack(dataset_dir('myvoice-pk'))\n"
+    "    assert PK is not None, 'attach the myvoice-pk dataset (kaggle_ops.py upload-corpus)'\n"
+    "    cmd += ['--corpus', PK, '--repeat-own', REPEAT_OWN, '--max-repeat-text', MAX_REPEAT_TEXT]\n"
+    "run(cmd)",
     "code:# Kaggle's T4 option exposes 2 GPUs; Coqui's Trainer refuses to start unless one is chosen.\n"
     "os.environ['CUDA_VISIBLE_DEVICES'] = '0'\n"
-    "run([sys.executable, '-m', 'myvoice.finetune.train', '--data', DATA, '--name', NAME, '--out', WORK / 'finetuned',\n"
-    "     '--epochs', EPOCHS, '--batch-size', BATCH, '--grad-accum', GRAD_ACCUM, '--language', LANG, '--cleanup'])",
+    "cmd = [sys.executable, '-m', 'myvoice.finetune.train', '--data', DATA, '--name', NAME, '--out', WORK / 'finetuned',\n"
+    "       '--epochs', EPOCHS, '--batch-size', BATCH, '--grad-accum', GRAD_ACCUM, '--language', LANG, '--cleanup']\n"
+    "BASE_DIR = None\n"
+    "if BASE:\n"
+    "    MODELS = unpack(dataset_dir('myvoice-models'))\n"
+    "    BASE_DIR = MODELS / BASE if MODELS is not None else None\n"
+    "    if MODELS is not None and not (BASE_DIR / 'model.pth').is_file() and (MODELS / 'model.pth').is_file():\n"
+    "        BASE_DIR = MODELS  # Kaggle auto-extracts the uploaded zip, so files sit at the dataset root\n"
+    "    assert BASE_DIR is not None and (BASE_DIR / 'model.pth').is_file(), f'attach myvoice-models containing {{BASE}}/model.pth'\n"
+    "    own = sorted(DATA.glob('wavs/me__*.wav'), key=lambda f: f.stat().st_size)  # your own voice as the reference\n"
+    "    cmd += ['--init-ckpt', BASE_DIR] + (['--reference', own[-1]] if own else [])\n"
+    "run(cmd)",
     "code:# Side-by-side samples: pretrained zero-shot vs fine-tuned, same reference and seed\n"
     "import json\n"
     "ref = WORK / 'finetuned' / NAME / 'reference.wav'\n"
-    "for model in ['pretrained', str(WORK / 'finetuned' / NAME)]:\n"
-    "    tag = 'pretrained' if model == 'pretrained' else 'finetuned'\n"
+    "models = [('pretrained', 'pretrained')] + ([('base', str(BASE_DIR))] if BASE_DIR else [])\n"
+    "models += [('finetuned', str(WORK / 'finetuned' / NAME))]\n"
+    "for tag, model in models:\n"
     "    run([sys.executable, '-m', 'myvoice.cli', 'synth', '--consent', '--ref', ref, '--ckpt', model, '--seed', 0,\n"
     "         '--text', 'This is a test of my fine-tuned voice. How natural does it sound to you?',\n"
     "         '--out', WORK / 'samples' / f'{{tag}}.wav'])\n"
@@ -166,6 +186,10 @@ DEFAULTS = {
     "batch": 4,
     "grad_accum": 1,
     "utmos": False,
+    "base": "",
+    "corpus": False,
+    "repeat_own": 1,
+    "max_repeat_text": 0,
 }
 
 

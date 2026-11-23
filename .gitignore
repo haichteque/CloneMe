@@ -10,3 +10,4 @@ outputs/
 .gradio/
 *.egg-info/
 build/
+data/pk_corpus/

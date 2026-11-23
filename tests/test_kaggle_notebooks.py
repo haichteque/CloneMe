@@ -52,3 +52,14 @@ def test_unpack_passthrough_when_already_extracted(tmp_path):
     root = h["dataset_dir"]("myvoice-recordings")
     assert h["unpack"](root) == root
     assert h["dataset_dir"]("missing") is None
+
+
+def test_finetune_notebook_with_base_and_corpus_compiles():
+    rendered = nb.render("finetune", tos="1", ft_name="my-voice-pk", base="my-voice", corpus=True, repeat_own=4,
+                         max_repeat_text=10)
+    code = "\n".join("".join(c["source"]) for c in rendered["cells"] if c["cell_type"] == "code")
+    for i, c in enumerate(rendered["cells"]):
+        if c["cell_type"] == "code":
+            compile("".join(c["source"]), f"ft[{i}]", "exec")
+    assert "BASE = 'my-voice'" in code and "CORPUS = True" in code and "REPEAT_OWN = 4" in code
+    assert "--init-ckpt" in code and "--corpus" in code and "myvoice-pk" in code
