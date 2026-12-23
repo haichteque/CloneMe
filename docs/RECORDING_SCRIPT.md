@@ -1,4 +1,4 @@
-# MyVoice AI – recording script (English)
+# CloneMe – recording script (English)
 
 Read this aloud to collect fine-tuning data. It takes about **2.5 minutes** at a natural pace. The text covers the
 sounds of English, plus numbers, questions, exclamations, and the kind of content you'll generate (intros, lessons,

@@ -1,7 +1,7 @@
 """Experiment runner: how do reference duration and recording quality affect voice cloning?
 
-    python -m myvoice.eval.run --config myvoice/eval/configs/quick.yaml
-    python -m myvoice.eval.run --config myvoice/eval/configs/default.yaml --out outputs/eval/full
+    python -m cloneme.eval.run --config cloneme/eval/configs/quick.yaml
+    python -m cloneme.eval.run --config cloneme/eval/configs/default.yaml --out outputs/eval/full
 
 The grid is speakers × models × reference durations × recording conditions × sentences. Every row
 is appended to ``results.csv`` as soon as it is computed, and a restarted run skips rows that are
@@ -23,12 +23,12 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from myvoice import config
-from myvoice.audio import analyze, preprocess, save_wav
-from myvoice.eval.datasets import Speaker, librispeech_speakers, own_speakers
-from myvoice.eval.degrade import Condition, apply_condition, crop
+from cloneme import config
+from cloneme.audio import analyze, preprocess, save_wav
+from cloneme.eval.datasets import Speaker, librispeech_speakers, own_speakers
+from cloneme.eval.degrade import Condition, apply_condition, crop
 
-logger = logging.getLogger("myvoice.eval")
+logger = logging.getLogger("cloneme.eval")
 
 FIELDS = [
     "key", "speaker", "source", "gender", "model", "condition", "noise", "snr_target_db", "telephone",
@@ -84,14 +84,14 @@ def collect_speakers(cfg: dict) -> list[Speaker]:
         )
     own = sp_cfg.get("own", {})
     if own.get("enabled", True):
-        own_dir = own.get("dir") or os.environ.get("MYVOICE_OWN_EVAL_DIR")
+        own_dir = own.get("dir") or os.environ.get("CLONEME_OWN_EVAL_DIR")
         speakers += own_speakers(Path(own_dir) if own_dir else None)
     return speakers
 
 
 def run(cfg: dict, out_dir: Path, device: str | None = None, limit: int | None = None) -> Path:
-    from myvoice.engine import PRETRAINED, XTTSEngine
-    from myvoice.eval.metrics import MetricSuite
+    from cloneme.engine import PRETRAINED, XTTSEngine
+    from cloneme.eval.metrics import MetricSuite
 
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "config.used.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
@@ -241,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out) if args.out else config.OUTPUTS_DIR / "eval" / cfg.get("run_name", "run")
     run(cfg, out_dir, device=args.device, limit=args.limit)
     if not args.no_report:
-        from myvoice.eval.report import build_report
+        from cloneme.eval.report import build_report
 
         build_report(out_dir, listening_per_speaker=int(cfg.get("listening_test_per_speaker", 6)))
     print(f"Done. Results in {out_dir}")

@@ -2,10 +2,10 @@
 
 Examples::
 
-    python -m myvoice.cli synth --ref my_voice.wav --text "Hello there." --out hello.wav
-    python -m myvoice.cli synth --ref my_voice.wav --text-file script.txt --ckpt my-finetune
-    python -m myvoice.cli analyze my_voice.wav
-    python -m myvoice.cli models
+    python -m cloneme.cli synth --ref my_voice.wav --text "Hello there." --out hello.wav
+    python -m cloneme.cli synth --ref my_voice.wav --text-file script.txt --ckpt my-finetune
+    python -m cloneme.cli analyze my_voice.wav
+    python -m cloneme.cli models
 """
 
 from __future__ import annotations
@@ -15,11 +15,11 @@ import logging
 import sys
 from pathlib import Path
 
-from myvoice import config
+from cloneme import config
 
 
 def _cmd_analyze(args) -> int:
-    from myvoice.audio import analyze, load_audio
+    from cloneme.audio import analyze, load_audio
 
     y = load_audio(args.path)
     print(analyze(y, config.COND_SR).to_markdown())
@@ -27,7 +27,7 @@ def _cmd_analyze(args) -> int:
 
 
 def _cmd_models(_args) -> int:
-    from myvoice.engine import PRETRAINED, list_finetuned
+    from cloneme.engine import PRETRAINED, list_finetuned
 
     print(PRETRAINED)
     for name, path in list_finetuned().items():
@@ -36,9 +36,9 @@ def _cmd_models(_args) -> int:
 
 
 def _cmd_synth(args) -> int:
-    from myvoice.audio import prepare_reference
-    from myvoice.disclosure import disclosure_filename, write_disclosed_wav
-    from myvoice.engine import XTTSEngine
+    from cloneme.audio import prepare_reference
+    from cloneme.disclosure import disclosure_filename, write_disclosed_wav
+    from cloneme.engine import XTTSEngine
 
     if not args.consent:
         print(
@@ -75,7 +75,7 @@ def _cmd_synth(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="myvoice", description="MyVoice AI command line")
+    p = argparse.ArgumentParser(prog="cloneme", description="CloneMe command line")
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
 

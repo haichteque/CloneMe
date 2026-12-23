@@ -1,6 +1,6 @@
 from types import SimpleNamespace as W
 
-from myvoice.finetune.prepare import MAX_SEG_S, segment_words
+from cloneme.finetune.prepare import MAX_SEG_S, segment_words
 
 
 def test_sentence_boundaries():
@@ -27,7 +27,7 @@ def test_too_short_segments_dropped():
 
 
 def test_cap_repeated_text_exempts_own_speaker():
-    from myvoice.finetune.prepare import cap_repeated_text
+    from cloneme.finetune.prepare import cap_repeated_text
 
     rows = [(f"w{i}.wav", "Please call Stella.", f"s{i}") for i in range(5)]
     rows += [(f"me{i}.wav", "please call stella", "me") for i in range(3)]
@@ -38,7 +38,7 @@ def test_cap_repeated_text_exempts_own_speaker():
 
 
 def test_split_rows_repeats_own_in_train_only():
-    from myvoice.finetune.prepare import split_rows
+    from cloneme.finetune.prepare import split_rows
 
     rows = [(f"o{i}.wav", f"own {i}", "me") for i in range(10)] + [(f"p{i}.wav", f"pk {i}", "pk1") for i in range(30)]
     train, ev = split_rows(rows, 0.1, "me", 3)
@@ -50,7 +50,7 @@ def test_split_rows_repeats_own_in_train_only():
 
 
 def test_speaker_for_uses_parent_folder(tmp_path):
-    from myvoice.finetune.prepare import _speaker_for
+    from cloneme.finetune.prepare import _speaker_for
 
     root = tmp_path / "pk"
     f = root / "saa" / "urdu1" / "urdu1.mp3"

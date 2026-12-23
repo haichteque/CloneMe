@@ -19,7 +19,7 @@ _PATCHED = False
 
 
 def _load_audio_soundfile(audiopath, sampling_rate: int) -> torch.Tensor:
-    from myvoice.audio import load_audio
+    from cloneme.audio import load_audio
 
     y = load_audio(audiopath, sr=sampling_rate)
     audio = torch.from_numpy(np.ascontiguousarray(y, dtype=np.float32)).unsqueeze(0)

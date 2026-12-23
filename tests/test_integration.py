@@ -9,11 +9,11 @@ pytestmark = pytest.mark.slow
 
 
 def test_zero_shot_clone_is_intelligible_and_similar():
-    from myvoice import config
-    from myvoice.audio import preprocess
-    from myvoice.engine import XTTSEngine
-    from myvoice.eval.datasets import librispeech_speakers
-    from myvoice.eval.metrics import SpeakerSimilarity, Transcriber
+    from cloneme import config
+    from cloneme.audio import preprocess
+    from cloneme.engine import XTTSEngine
+    from cloneme.eval.datasets import librispeech_speakers
+    from cloneme.eval.metrics import SpeakerSimilarity, Transcriber
 
     spk = librispeech_speakers(n_female=1, n_male=0)[0]
     ref = preprocess(spk.reference_pool[: 10 * config.COND_SR], config.COND_SR)

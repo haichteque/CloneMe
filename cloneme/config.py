@@ -29,17 +29,17 @@ DATA_DIR = PROJECT_ROOT / "data"
 MY_VOICE_DIR = DATA_DIR / "my_voice"
 CACHE_DIR = DATA_DIR / "cache"
 OUTPUTS_DIR = PROJECT_ROOT / "outputs"
-FINETUNED_DIR = Path(os.environ.get("MYVOICE_FINETUNED_DIR", PROJECT_ROOT / "models" / "finetuned"))
+FINETUNED_DIR = Path(os.environ.get("CLONEME_FINETUNED_DIR", PROJECT_ROOT / "models" / "finetuned"))
 
 # The product is English-only.
 LANGUAGE = "en"
 
-DISCLOSURE_TEXT = "AI-generated speech created with MyVoice AI (XTTS-v2). Not a real recording."
+DISCLOSURE_TEXT = "AI-generated speech created with CloneMe (XTTS-v2). Not a real recording."
 
 
 def get_device() -> str:
-    """Return 'cuda' when available (or forced via MYVOICE_DEVICE), else 'cpu'."""
-    forced = os.environ.get("MYVOICE_DEVICE")
+    """Return 'cuda' when available (or forced via CLONEME_DEVICE), else 'cpu'."""
+    forced = os.environ.get("CLONEME_DEVICE")
     if forced:
         return forced
     import torch
@@ -51,6 +51,6 @@ def configure_torch_threads() -> None:
     """Use all physical cores on CPU unless overridden."""
     import torch
 
-    threads = os.environ.get("MYVOICE_CPU_THREADS")
+    threads = os.environ.get("CLONEME_CPU_THREADS")
     if threads:
         torch.set_num_threads(int(threads))

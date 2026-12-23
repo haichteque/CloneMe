@@ -10,7 +10,7 @@ import librosa
 import numpy as np
 import soundfile as sf
 
-from myvoice import config
+from cloneme import config
 
 logger = logging.getLogger(__name__)
 

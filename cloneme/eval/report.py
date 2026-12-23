@@ -1,6 +1,6 @@
 """Aggregate experiment results into tables, charts and a markdown report.
 
-    python -m myvoice.eval.report outputs/eval/full
+    python -m cloneme.eval.report outputs/eval/full
 """
 
 from __future__ import annotations
@@ -230,7 +230,7 @@ def build_report(out_dir: str | Path, listening_per_speaker: int = 6) -> Path:
     )
     summary.to_csv(out_dir / "summary_condition_duration.csv", index=False)
 
-    md = [f"# MyVoice AI – experiment report (`{out_dir.name}`)", ""]
+    md = [f"# CloneMe – experiment report (`{out_dir.name}`)", ""]
     n_spk = df.speaker.nunique()
     md += [
         f"- Generations: **{len(df)}** across **{n_spk}** speakers "

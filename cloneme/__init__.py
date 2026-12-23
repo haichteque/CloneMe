@@ -1,4 +1,4 @@
-"""MyVoice AI – Your Voice, Your Words.
+"""CloneMe – Your Voice, Your Words.
 
 Zero-shot (and optionally fine-tuned) voice cloning built on Coqui XTTS-v2.
 """

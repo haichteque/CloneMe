@@ -35,13 +35,13 @@ def test_unpack_handles_kaggle_cli_zip_layout(tmp_path):
     ds = tmp_path / "input" / "datasets" / "someone" / "myvoice-src"
     ds.mkdir(parents=True)
     (ds / "requirements.txt").write_text("x")
-    shutil.make_archive(str(ds / "myvoice"), "zip", str(ROOT / "myvoice"))
+    shutil.make_archive(str(ds / "cloneme"), "zip", str(ROOT / "cloneme"))
     h = _bootstrap_helpers(tmp_path / "input", tmp_path / "work")
     found = h["dataset_dir"]("myvoice-src")
     assert found == ds
     out = h["unpack"](found)
-    assert (out / "myvoice" / "__init__.py").is_file()
-    assert (out / "myvoice" / "eval" / "configs" / "default.yaml").is_file()
+    assert (out / "cloneme" / "__init__.py").is_file()
+    assert (out / "cloneme" / "eval" / "configs" / "default.yaml").is_file()
     assert (out / "requirements.txt").is_file()
 
 

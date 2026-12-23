@@ -18,8 +18,8 @@ from pathlib import Path
 import librosa
 import numpy as np
 
-from myvoice import config
-from myvoice.audio import load_audio
+from cloneme import config
+from cloneme.audio import load_audio
 
 logger = logging.getLogger(__name__)
 

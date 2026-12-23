@@ -1,7 +1,7 @@
-"""MyVoice AI – Gradio web application.
+"""CloneMe – Gradio web application.
 
-    python -m myvoice.app                 # http://127.0.0.1:7860
-    python -m myvoice.app --share         # public *.gradio.live link (used on Kaggle)
+    python -m cloneme.app                 # http://127.0.0.1:7860
+    python -m cloneme.app --share         # public *.gradio.live link (used on Kaggle)
 """
 
 from __future__ import annotations
@@ -17,25 +17,25 @@ from pathlib import Path
 
 import gradio as gr
 
-from myvoice import config
-from myvoice.audio import AudioValidationError, analyze, load_audio, preprocess, save_wav
-from myvoice.disclosure import disclosure_filename, write_disclosed_wav
-from myvoice.engine import PRETRAINED, get_engine, list_finetuned
+from cloneme import config
+from cloneme.audio import AudioValidationError, analyze, load_audio, preprocess, save_wav
+from cloneme.disclosure import disclosure_filename, write_disclosed_wav
+from cloneme.engine import PRETRAINED, get_engine, list_finetuned
 
-logger = logging.getLogger("myvoice.app")
+logger = logging.getLogger("cloneme.app")
 
 OUTPUT_TTL_S = 3600  # generated files and Gradio's cached uploads are deleted after an hour
-_OUT_DIR = Path(tempfile.gettempdir()) / "myvoice_outputs"
+_OUT_DIR = Path(tempfile.gettempdir()) / "cloneme_outputs"
 
 CONSENT_LABEL = (
     "I confirm that this is my own voice, or that I have the speaker's explicit permission to clone it, "
     "and that I will not use the generated audio to deceive or impersonate anyone."
 )
 
-_contact = os.environ.get("MYVOICE_ABUSE_CONTACT", "").strip()
+_contact = os.environ.get("CLONEME_ABUSE_CONTACT", "").strip()
 REPORT_MISUSE = (
     f"To report misuse, contact {_contact}." if _contact
-    else "To report misuse, contact the project maintainers (set MYVOICE_ABUSE_CONTACT to show an address here)."
+    else "To report misuse, contact the project maintainers (set CLONEME_ABUSE_CONTACT to show an address here)."
 )
 
 CSS = """
@@ -177,9 +177,9 @@ def build_ui() -> gr.Blocks:
         if device == "cpu"
         else ""
     )
-    with gr.Blocks(title="MyVoice AI", delete_cache=(OUTPUT_TTL_S, OUTPUT_TTL_S)) as demo:
+    with gr.Blocks(title="CloneMe", delete_cache=(OUTPUT_TTL_S, OUTPUT_TTL_S)) as demo:
         gr.Markdown(
-            "# 🎙️ MyVoice AI\n**Your Voice, Your Words.** Upload a short recording of your voice, type any text, and "
+            "# 🎙️ CloneMe\n**Your Voice, Your Words.** Upload a short recording of your voice, type any text, and "
             "hear it spoken in your voice. Zero-shot voice cloning with the XTTS-v2 generative speech model." + cpu_note
         )
         gr.Markdown(
@@ -256,7 +256,7 @@ def build_ui() -> gr.Blocks:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="MyVoice AI web app")
+    p = argparse.ArgumentParser(description="CloneMe web app")
     p.add_argument("--share", action="store_true", help="create a public gradio.live link")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=7860)

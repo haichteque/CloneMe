@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from myvoice import audio
-from myvoice.eval.degrade import mix_at_snr
+from cloneme import audio
+from cloneme.eval.degrade import mix_at_snr
 from tests.conftest import synth_speech
 
 

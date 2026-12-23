@@ -1,25 +1,100 @@
-# MyVoice AI – Your Voice, Your Words
+![cover](demo/images/cover.png)
 
-A personalised **voice-cloning** web app. Upload 10–30 seconds of your voice and type any text: the pretrained
-generative speech model **XTTS-v2** synthesises that text in your voice, *zero-shot* (no training needed).
-The app is **English-only**. An optional **fine-tuning** pipeline (Kaggle GPU) goes beyond the
-zero-shot, pretrained-weights core; see [docs/ETHICS.md](docs/ETHICS.md) for what that means for consent and
-retention.
+# 🎙️ CloneMe - Your Voice, Your Words
 
-The project also includes an experiment suite that measures how recording **length** and **quality** affect the
-cloned voice.
+> Upload a short sample of your voice, type any text, and hear it spoken in your voice. Zero-shot voice cloning with XTTS-v2, running on your own machine or a Kaggle GPU. No training needed.
 
-| Stack | Role |
-|---|---|
-| Python 3.10–3.13 | application, experiments |
-| [coqui-tts](https://github.com/idiap/coqui-ai-TTS) 0.28 · XTTS-v2 | pretrained multilingual voice-cloning TTS |
-| PyTorch | model execution (CPU locally, CUDA on Kaggle) |
-| Gradio 6 | web interface |
-| Librosa · soundfile · noisereduce | audio loading, validation, preprocessing |
-| WavLM-SV · Whisper · UTMOS | objective evaluation (similarity, intelligibility, naturalness) |
-| Kaggle (T4 GPU) | experiments, fine-tuning, GPU-hosted app |
+[![XTTS-v2](https://img.shields.io/badge/model-XTTS--v2-blueviolet)](https://github.com/idiap/coqui-ai-TTS)
+[![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776AB?logo=python&logoColor=white)]()
+[![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)]()
+[![Gradio 6](https://img.shields.io/badge/Gradio-6-F97316)]()
+[![Runs locally](https://img.shields.io/badge/synthesis-on%20your%20machine-success)]()
+[![Non-commercial](https://img.shields.io/badge/model%20licence-non--commercial-lightgrey)](https://coqui.ai/cpml)
 
-## How it works
+---
+
+## 📥 Install & Run
+
+You need Python 3.10–3.13, [uv](https://docs.astral.sh/uv/) and about 2 GB of disk space for the model.
+
+```powershell
+git clone https://github.com/haichteque/CloneMe.git
+cd CloneMe
+uv venv .venv --python 3.13
+uv pip install --python .venv torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv -r requirements.txt -r requirements-eval.txt
+uv pip install --python .venv -e . --no-deps
+copy .env.example .env                 # set COQUI_TOS_AGREED=1 (Kaggle credentials are optional)
+.venv\Scripts\python -m cloneme.app    # http://127.0.0.1:7860
+```
+
+The first run downloads XTTS-v2 (≈1.9 GB). On a laptop CPU expect about 3–4 s of compute per second of audio; a Kaggle T4 is faster than real time.
+
+**Command line**
+
+```powershell
+python -m cloneme.cli analyze my_voice.wav                       # quality report
+python -m cloneme.cli synth --consent --ref my_voice.wav --text "Hello there!" --out hello.wav
+python -m cloneme.cli synth --consent --ref my_voice.wav --text-file script.txt --ckpt my-voice   # fine-tuned
+python -m cloneme.cli models
+```
+
+---
+
+## 💡 Why CloneMe?
+
+- **Your recording stays with you.** Synthesis runs locally; no voice-cloning API receives your audio.
+- **No training step.** 10–30 seconds of speech is enough to try it.
+- **Tells you if the sample is good.** Duration, noise, clipping and silence are checked before you generate.
+- **Consent and disclosure built in.** Generation is locked until you confirm the voice is yours or permitted, and every file is tagged AI-generated.
+- **Measured, not guessed.** An experiment suite shows how recording length and quality affect the clone.
+
+---
+
+## 🎬 Demo
+
+![demo](demo/images/demo.gif)
+
+*Real app on a laptop CPU. The wait during generation is shortened.*
+
+---
+
+## 📊 Comparison
+
+| Capability | Standard text-to-speech | Hosted voice-cloning services | **CloneMe** |
+|:---|:---:|:---:|:---:|
+| Speaks in your voice | ❌ | ✔ | **✔** |
+| Audio processed on your machine | Varies | ❌ | **✔** |
+| Reference quality report | ❌ | Varies | **✔** |
+| Optional fine-tuning | ❌ | Varies | **✔ (Kaggle GPU)** |
+| Commercial use | Varies | Usually on paid plans | ❌ Non-commercial only |
+
+---
+
+## 🖼️ Interface Showcase
+
+| Quality report | Consent before generating |
+|:---:|:---:|
+| ![Quality report](demo/images/quality-report.png) | ![Consent](demo/images/consent.png) |
+
+<div align="center">
+  <img src="demo/images/result.png" width="90%" alt="Generated speech ready to play and download" />
+  <p><em>Listen, then download a WAV tagged as AI-generated</em></p>
+</div>
+
+---
+
+## 🚀 Features
+
+- **Upload or record** WAV, MP3, M4A, OGG, FLAC, WebM, MP4, MOV or WhatsApp audio.
+- **Optional noise reduction** for noisy samples.
+- **Up to 1,000 characters** of English text per generation.
+- **Expressiveness, speed and seed** controls, plus a model picker for fine-tuned checkpoints.
+- **Temporary storage:** uploads and outputs are deleted after an hour.
+
+---
+
+## 🛠️ How It Works
 
 ```
 voice sample ─► validate & analyse ─► preprocess ──────► XTTS speaker conditioning ─┐
@@ -33,41 +108,33 @@ XTTS-v2 does not just read text aloud. A GPT-style decoder generates audio token
 your recording*, and a HiFi-GAN vocoder conditioned on your speaker embedding turns them into a waveform. As a result
 the timbre, accent and speaking style follow the reference speaker.
 
-## Quick start (local, CPU)
+---
 
-```powershell
-uv venv .venv --python 3.13            # or: python -m venv .venv
-uv pip install --python .venv torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python .venv -r requirements.txt -r requirements-eval.txt
-uv pip install --python .venv -e . --no-deps
-copy .env.example .env                 # then edit: Kaggle credentials, COQUI_TOS_AGREED=1
-.venv\Scripts\python -m myvoice.app    # http://127.0.0.1:7860
-```
+## 🔬 What Makes a Good Voice Sample?
 
-The first run downloads XTTS-v2 (≈1.9 GB) into the Hugging Face cache. Expect about 3–4 s of compute per second of
-audio on a laptop CPU. On a Kaggle T4 it is faster than real time.
+From 1,050 generations on 6 LibriSpeech speakers ([full results](docs/EXPERIMENTS.md)):
 
-**Command line**
+- A quiet room matters more than a long recording.
+- Similarity is close to its best from about 6 seconds of clean speech.
+- Noise reduction recovers a little of what noise costs, not all of it.
 
-```powershell
-python -m myvoice.cli analyze my_voice.wav                       # quality report
-python -m myvoice.cli synth --consent --ref my_voice.wav --text "Hello there!" --out hello.wav
-python -m myvoice.cli synth --consent --ref my_voice.wav --text-file script.txt --ckpt my-voice   # fine-tuned
-python -m myvoice.cli models
-```
+![Speaker similarity vs reference length](docs/figures/secs_vs_duration.png)
 
-## The web app
+---
 
-1. **Your voice.** Upload or record a sample. A live quality report shows the duration, estimated SNR, clipping
-   and silence, and warns when the sample is too short, noisy, quiet or clipped. An optional *Reduce background
-   noise* toggle is available.
-2. **Your words.** Up to 1,000 characters, in English.
-3. **Advanced settings.** Pick the model (pretrained, or any fine-tuned checkpoint in `models/finetuned/`),
-   expressiveness, speed and seed.
-4. **Consent.** Generate stays disabled until you confirm the voice is yours or you have permission.
-5. **Listen and download.** The WAV is tagged as AI-generated in both its filename and its RIFF metadata.
+## 🧰 Tech Stack
 
-## Kaggle (GPU): experiments, fine-tuning, hosted app
+| Technology | Purpose |
+|---|---|
+| [coqui-tts](https://github.com/idiap/coqui-ai-TTS) · XTTS-v2 | Pretrained voice-cloning model |
+| PyTorch | Model execution (CPU locally, CUDA on Kaggle) |
+| Gradio 6 | Web interface |
+| Librosa · soundfile · noisereduce | Audio loading, checks, preprocessing |
+| WavLM-SV · Whisper · UTMOS | Evaluation: similarity, intelligibility, naturalness |
+
+---
+
+## ☁️ Kaggle GPU: Experiments, Fine-Tuning, Hosted App
 
 Put your credentials in `.env`: `KAGGLE_USERNAME` plus `KAGGLE_KEY`, or `KAGGLE_API_TOKEN`. Your Kaggle account
 must be phone-verified for GPU and internet access.
@@ -103,7 +170,9 @@ python scripts/kaggle_ops.py push finetune --name my-voice-pk --base my-voice --
 Re-run `upload-src` after any code change. The notebooks are generated from `kaggle/notebooks.py`;
 `python kaggle/notebooks.py` writes inspectable copies to `kaggle/<kind>/notebook.ipynb`.
 
-## Your own recordings
+---
+
+## 🎤 Your Own Recordings
 
 ```
 data/my_voice/
@@ -113,31 +182,20 @@ data/my_voice/
 
 WAV, FLAC, OGG and MP3 load without FFmpeg. m4a/webm need FFmpeg on PATH. See `data/my_voice/README.md`.
 
-## Experiments
+---
 
-`python -m myvoice.eval.run --config myvoice/eval/configs/quick.yaml` runs locally; the `default` config is meant
-for Kaggle. The grid is speakers × reference length (3, 6, 10, 20, 30 s) × condition (clean; white noise at 20, 10
-and 5 dB; babble at 10 dB; telephone band; 10 dB + denoise) × 5 sentences. Metrics:
-
-- **SECS**: speaker similarity against *held-out* real speech, using an independent encoder (WavLM-SV).
-- **WER/CER**: Whisper transcription error rate.
-- **UTMOS**: predicted naturalness.
-- **RTF**: real-time factor.
-
-The run writes `results.csv` (resumable), `report.md`, charts and a blinded `listening_test.csv` for human MOS
-ratings. See [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
-
-## Tests
+## 🧪 Development & Testing
 
 ```powershell
-python -m pytest            # 37 fast tests (no model download)
-python -m pytest -m slow    # real XTTS clone of a LibriSpeech speaker: checks WER < 0.3 and similarity
+python -m pytest            # fast tests, no model download
+python -m pytest -m slow    # real XTTS clone, checks word error rate and similarity
+python -m cloneme.eval.run --config cloneme/eval/configs/quick.yaml   # quick local experiment
 ```
 
-## Project layout
+**Project layout**
 
 ```
-myvoice/        audio.py · text.py · engine.py · app.py · cli.py · disclosure.py · compat.py · config.py
+cloneme/        audio.py · text.py · engine.py · app.py · cli.py · disclosure.py · compat.py · config.py
   eval/         datasets.py · degrade.py · metrics.py · run.py · report.py · configs/{default,quick}.yaml
   finetune/     prepare.py (Whisper segmentation) · train.py (GPT fine-tune + compact export)
 kaggle/         notebooks.py (templates) + rendered app/eval/finetune notebooks
@@ -146,21 +204,21 @@ tests/          unit tests + slow integration test
 docs/           EXPERIMENTS.md · ETHICS.md
 ```
 
-## Licence and commercial use
+---
 
-The code in this repository is yours. **The XTTS-v2 weights are under the
-[Coqui Public Model License](https://coqui.ai/cpml), which permits non-commercial use only.** Setting
-`COQUI_TOS_AGREED=1` means you accept it. A free-tier/subscription SaaS model therefore **cannot be
-deployed on XTTS-v2 as-is**. A commercial launch would need a commercial licence from the rights holder, or a
-commercially licensed model swapped in behind `XTTSEngine`.
+## 🛡️ Responsible Use
 
-Data used in experiments: LibriSpeech (CC BY 4.0). Evaluation models: WavLM-SV and Whisper (MIT), UTMOS via
-[tarepan/SpeechMOS](https://github.com/tarepan/SpeechMOS) (MIT). UTMOS is fetched with `torch.hub` and runs
-third-party code, so it is off in the local quick config.
+Clone only your own voice, or one you have explicit permission to use. Do not impersonate or deceive anyone, and label published audio as AI-generated. There are no user accounts, so do not share an app link with people you do not trust. Details: [docs/ETHICS.md](docs/ETHICS.md).
 
-## Responsible use
+---
 
-See [docs/ETHICS.md](docs/ETHICS.md). In short, the app and CLI require explicit consent, fine-tuning data is limited to the two authors (both consented), every
-output is labelled as AI-generated, and uploads are kept only in temporary storage and deleted within an hour. The
-app states the acceptable-use rules and a misuse-reporting contact (set `MYVOICE_ABUSE_CONTACT` in `.env`). There are
-no user accounts or access control in this prototype.
+## 👥 Credits
+
+- [XTTS-v2](https://coqui.ai/cpml) by Coqui, through the maintained [coqui-tts](https://github.com/idiap/coqui-ai-TTS) fork.
+- Experiment data: LibriSpeech (CC BY 4.0). Evaluation: WavLM-SV and Whisper (MIT), UTMOS via [SpeechMOS](https://github.com/tarepan/SpeechMOS) (MIT). UTMOS runs third-party code fetched with `torch.hub`, so it is off in the quick config.
+
+---
+
+## 📄 Licence
+
+**The XTTS-v2 weights are under the [Coqui Public Model License](https://coqui.ai/cpml): non-commercial use only.** Setting `COQUI_TOS_AGREED=1` accepts it. CloneMe cannot be sold or run as a paid service on XTTS-v2 without a commercial licence or a different model. A licence for this repository's own code has not been chosen yet.
