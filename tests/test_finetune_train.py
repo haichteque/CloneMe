@@ -1,6 +1,6 @@
 import pytest
 
-from myvoice.finetune.train import seed_base_checkpoint
+from cloneme.finetune.train import seed_base_checkpoint
 
 
 def test_seed_base_checkpoint_copies_files(tmp_path):
@@ -23,7 +23,7 @@ def test_seed_base_checkpoint_requires_all_files(tmp_path):
 
 def test_export_best_so_far_exports_and_frees_disk(tmp_path):
     torch = pytest.importorskip("torch")
-    from myvoice.finetune.train import export_best_so_far
+    from cloneme.finetune.train import export_best_so_far
 
     run = tmp_path / "run"
     run.mkdir()

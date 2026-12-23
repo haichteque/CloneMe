@@ -3,17 +3,17 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "myvoice-ai"
+name = "cloneme-ai"
 version = "0.1.0"
-description = "MyVoice AI – Your Voice, Your Words: zero-shot voice cloning with XTTS-v2"
+description = "CloneMe – Your Voice, Your Words: zero-shot voice cloning with XTTS-v2"
 requires-python = ">=3.10,<3.14"
 readme = "README.md"
 
 [tool.setuptools.packages.find]
-include = ["myvoice*"]
+include = ["cloneme*"]
 
 [tool.setuptools.package-data]
-"myvoice.eval" = ["configs/*.yaml"]
+"cloneme.eval" = ["configs/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

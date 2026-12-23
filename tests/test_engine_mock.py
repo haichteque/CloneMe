@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 import torch
 
-from myvoice import config
-from myvoice.disclosure import disclosure_filename, read_disclosure, write_disclosed_wav
-from myvoice.engine import XTTSEngine, list_finetuned
+from cloneme import config
+from cloneme.disclosure import disclosure_filename, read_disclosure, write_disclosed_wav
+from cloneme.engine import XTTSEngine, list_finetuned
 from tests.conftest import synth_speech
 
 
@@ -80,9 +80,9 @@ def test_list_finetuned(tmp_path):
 def test_disclosure_metadata(tmp_path):
     p = write_disclosed_wav(tmp_path / "o.wav", np.zeros(2400), 24000)
     meta = read_disclosure(p)
-    assert "AI-generated" in meta["comment"] and "MyVoice" in meta["software"]
+    assert "AI-generated" in meta["comment"] and "CloneMe" in meta["software"]
     name = disclosure_filename("Hello, World! This is me.")
-    assert name.startswith("myvoice-ai-generated_hello-world-this-is-me") and name.endswith(".wav")
+    assert name.startswith("cloneme-ai-generated_hello-world-this-is-me") and name.endswith(".wav")
 
 
 def test_single_sentence_is_one_inference_call(engine):

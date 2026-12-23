@@ -10,7 +10,7 @@ speakers:
     n_male: 3
     # speaker_ids: ["1089", "121"]   # optional explicit list
   own:
-    enabled: true          # every folder in data/my_voice/eval/ (or MYVOICE_OWN_EVAL_DIR)
+    enabled: true          # every folder in data/my_voice/eval/ (or CLONEME_OWN_EVAL_DIR)
     # dir: /kaggle/input/myvoice-recordings/eval
 
 durations_s: [3, 6, 10, 20, 30]

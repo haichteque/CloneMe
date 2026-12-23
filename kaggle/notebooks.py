@@ -11,7 +11,7 @@ import textwrap
 from pathlib import Path
 
 BOOTSTRAP = r'''
-# --- MyVoice AI bootstrap: locate the source dataset, install dependencies -------------------
+# --- CloneMe bootstrap: locate the source dataset, install dependencies -------------------
 import os, sys, subprocess, pathlib, zipfile, shutil
 
 INPUT = pathlib.Path("/kaggle/input")
@@ -42,9 +42,9 @@ def unpack(folder):
     return dst
 
 SRC_DS = unpack(dataset_dir("myvoice-src"))
-if SRC_DS is None or not (SRC_DS / "myvoice" / "__init__.py").is_file():
+if SRC_DS is None or not (SRC_DS / "cloneme" / "__init__.py").is_file():
     raise RuntimeError("Attach the '<you>/myvoice-src' dataset (python scripts/kaggle_ops.py upload-src)")
-CODE = WORK / "myvoice_code"   # writable copy of the source
+CODE = WORK / "cloneme_code"   # writable copy of the source
 shutil.rmtree(CODE, ignore_errors=True)
 shutil.copytree(SRC_DS, CODE, ignore=shutil.ignore_patterns("__pycache__"))
 sys.path.insert(0, str(CODE))
@@ -82,21 +82,21 @@ for p in sorted(INPUT.rglob("vocab.json")):
         FINETUNED = p.parent.parent
         break
 if FINETUNED:
-    os.environ["MYVOICE_FINETUNED_DIR"] = str(FINETUNED)
+    os.environ["CLONEME_FINETUNED_DIR"] = str(FINETUNED)
 print("source:", SRC_DS, "| recordings:", RECORDINGS, "| fine-tuned checkpoints:", FINETUNED)
 '''
 
 APP_CELLS = [
-    "# MyVoice AI – web app on a Kaggle GPU\n"
+    "# CloneMe – web app on a Kaggle GPU\n"
     "Run all cells, then open the public **gradio.live** link printed below. "
     "The session stays alive while this notebook runs. Stop it when you are done to save GPU quota.\n\n"
     "Requires: GPU accelerator, Internet ON, dataset `myvoice-src` attached.",
     "code:EXTRA_PIP = ['gradio>=5,<7']\nCOQUI_TOS_AGREED = {tos!r}\n" + BOOTSTRAP,
-    "code:from myvoice.app import main\nmain(['--share', '--host', '0.0.0.0'])",
+    "code:from cloneme.app import main\nmain(['--share', '--host', '0.0.0.0'])",
 ]
 
 EVAL_CELLS = [
-    "# MyVoice AI – recording duration & quality experiments\n"
+    "# CloneMe – recording duration & quality experiments\n"
     "Generates speech for every speaker × reference length × recording condition × sentence, scores it "
     "(SECS speaker similarity, Whisper WER, UTMOS naturalness) and writes `results.csv`, charts and `report.md` "
     "to the output.",
@@ -106,7 +106,7 @@ EVAL_CELLS = [
     "FT_MODEL = {ft_name!r}       # fine-tuned checkpoint name to compare against ('' = none)\n"
     "FT_SPEAKER = {ft_speaker!r}  # own-speaker id it was trained on\n"
     "UTMOS = {utmos!r}  # UTMOS fetches third-party code (tarepan/SpeechMOS) via torch.hub\n"
-    "cfg = yaml.safe_load(open(CODE / 'myvoice' / 'eval' / 'configs' / f'{{CONFIG}}.yaml'))\n"
+    "cfg = yaml.safe_load(open(CODE / 'cloneme' / 'eval' / 'configs' / f'{{CONFIG}}.yaml'))\n"
     "cfg.setdefault('metrics', {{}})['utmos'] = UTMOS\n"
     "if RECORDINGS is not None and (RECORDINGS / 'eval').is_dir():\n"
     "    cfg['speakers']['own'] = {{'enabled': True, 'dir': str(RECORDINGS / 'eval')}}\n"
@@ -116,14 +116,14 @@ EVAL_CELLS = [
     "yaml.safe_dump(cfg, open(cfg_path, 'w'), sort_keys=False)\n"
     "print(yaml.safe_dump(cfg, sort_keys=False))",
     "code:OUT = WORK / 'eval' / cfg['run_name']\n"
-    "run([sys.executable, '-m', 'myvoice.eval.run', '--config', cfg_path, '--out', OUT])",
+    "run([sys.executable, '-m', 'cloneme.eval.run', '--config', cfg_path, '--out', OUT])",
     "code:from IPython.display import Markdown, display\n"
     "display(Markdown((OUT / 'report.md').read_text()))\n"
-    "shutil.rmtree(WORK / 'myvoice_code', ignore_errors=True)  # keep the output small",
+    "shutil.rmtree(WORK / 'cloneme_code', ignore_errors=True)  # keep the output small",
 ]
 
 FINETUNE_CELLS = [
-    "# MyVoice AI – fine-tune XTTS-v2 on your voice\n"
+    "# CloneMe – fine-tune XTTS-v2 on your voice\n"
     "Transcribes and segments your recordings (Whisper), fine-tunes the XTTS GPT decoder, then exports "
     "a compact checkpoint to `finetuned/<name>/` in the output.\n\n"
     "Requires: GPU, Internet ON, datasets `myvoice-src` and `myvoice-recordings` (with a `finetune/` folder of "
@@ -141,7 +141,7 @@ FINETUNE_CELLS = [
     "import glob, site\n"
     "_libs = [d for sp in site.getsitepackages() for d in glob.glob(sp + '/nvidia/*/lib')]\n"
     "os.environ['LD_LIBRARY_PATH'] = os.pathsep.join(_libs + [os.environ.get('LD_LIBRARY_PATH', '')])\n"
-    "cmd = [sys.executable, '-m', 'myvoice.finetune.prepare', '--input', RECORDINGS / 'finetune', '--out', DATA,\n"
+    "cmd = [sys.executable, '-m', 'cloneme.finetune.prepare', '--input', RECORDINGS / 'finetune', '--out', DATA,\n"
     "       '--language', LANG, '--whisper', 'large-v3']\n"
     "if CORPUS:\n"
     "    PK = unpack(dataset_dir('myvoice-pk'))\n"
@@ -150,7 +150,7 @@ FINETUNE_CELLS = [
     "run(cmd)",
     "code:# Kaggle's T4 option exposes 2 GPUs; Coqui's Trainer refuses to start unless one is chosen.\n"
     "os.environ['CUDA_VISIBLE_DEVICES'] = '0'\n"
-    "cmd = [sys.executable, '-m', 'myvoice.finetune.train', '--data', DATA, '--name', NAME, '--out', WORK / 'finetuned',\n"
+    "cmd = [sys.executable, '-m', 'cloneme.finetune.train', '--data', DATA, '--name', NAME, '--out', WORK / 'finetuned',\n"
     "       '--epochs', EPOCHS, '--batch-size', BATCH, '--grad-accum', GRAD_ACCUM, '--language', LANG, '--cleanup']\n"
     "BASE_DIR = None\n"
     "if BASE:\n"
@@ -168,11 +168,11 @@ FINETUNE_CELLS = [
     "models = [('pretrained', 'pretrained')] + ([('base', str(BASE_DIR))] if BASE_DIR else [])\n"
     "models += [('finetuned', str(WORK / 'finetuned' / NAME))]\n"
     "for tag, model in models:\n"
-    "    run([sys.executable, '-m', 'myvoice.cli', 'synth', '--consent', '--ref', ref, '--ckpt', model, '--seed', 0,\n"
+    "    run([sys.executable, '-m', 'cloneme.cli', 'synth', '--consent', '--ref', ref, '--ckpt', model, '--seed', 0,\n"
     "         '--text', 'This is a test of my fine-tuned voice. How natural does it sound to you?',\n"
     "         '--out', WORK / 'samples' / f'{{tag}}.wav'])\n"
     "print(json.dumps(json.load(open(WORK / 'finetuned' / NAME / 'train_info.json')), indent=2))\n"
-    "shutil.rmtree(WORK / 'myvoice_code', ignore_errors=True)\nshutil.rmtree(DATA, ignore_errors=True)",
+    "shutil.rmtree(WORK / 'cloneme_code', ignore_errors=True)\nshutil.rmtree(DATA, ignore_errors=True)",
 ]
 
 TEMPLATES = {"app": APP_CELLS, "eval": EVAL_CELLS, "finetune": FINETUNE_CELLS}

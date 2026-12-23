@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from myvoice.eval.degrade import Condition, apply_condition, babble_noise, crop, mix_at_snr, power, telephone_band
+from cloneme.eval.degrade import Condition, apply_condition, babble_noise, crop, mix_at_snr, power, telephone_band
 from tests.conftest import synth_speech
 
 

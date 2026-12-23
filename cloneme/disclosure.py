@@ -9,10 +9,10 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from myvoice import config
+from cloneme import config
 
 
-def disclosure_filename(text: str, prefix: str = "myvoice-ai-generated") -> str:
+def disclosure_filename(text: str, prefix: str = "cloneme-ai-generated") -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")[:32] or "speech"
     stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     return f"{prefix}_{slug}_{stamp}.wav"
@@ -26,7 +26,7 @@ def write_disclosed_wav(path: str | Path, wav: np.ndarray, sr: int, *, model: st
     with sf.SoundFile(str(path), "w", samplerate=sr, channels=1, subtype="PCM_16", format="WAV") as f:
         f.title = "AI-generated speech"
         f.comment = config.DISCLOSURE_TEXT
-        f.software = f"MyVoice AI ({model})"
+        f.software = f"CloneMe ({model})"
         f.date = _dt.date.today().isoformat()
         f.write(wav)
     return path

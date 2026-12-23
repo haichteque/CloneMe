@@ -1,4 +1,4 @@
-"""Kaggle automation for MyVoice AI.
+"""Kaggle automation for CloneMe.
 
 Credentials come from .env: KAGGLE_USERNAME + KAGGLE_KEY (legacy key) or KAGGLE_API_TOKEN (new token);
 KAGGLE_USERNAME is always needed to build dataset/kernel ids.
@@ -44,7 +44,7 @@ if _alias:
 import importlib.util  # noqa: E402
 
 # Load ROOT/kaggle/notebooks.py by path: `import kaggle` would resolve to the Kaggle CLI package.
-_spec = importlib.util.spec_from_file_location("myvoice_kaggle_notebooks", ROOT / "kaggle" / "notebooks.py")
+_spec = importlib.util.spec_from_file_location("cloneme_kaggle_notebooks", ROOT / "kaggle" / "notebooks.py")
 notebooks = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(notebooks)
 
@@ -56,8 +56,8 @@ CORPUS_SLUG = "myvoice-pk"
 MODELS_SLUG = "myvoice-models"
 AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".webm", ".opus"}
 # Kaggle derives the kernel slug from the title, so these must stay in sync with TITLES.
-KERNELS = {"app": "myvoice-ai-app", "eval": "myvoice-ai-eval", "finetune": "myvoice-ai-finetune"}
-TITLES = {"app": "MyVoice AI App", "eval": "MyVoice AI Eval", "finetune": "MyVoice AI Finetune"}
+KERNELS = {"app": "cloneme-ai-app", "eval": "cloneme-ai-eval", "finetune": "cloneme-ai-finetune"}
+TITLES = {"app": "CloneMe App", "eval": "CloneMe Eval", "finetune": "CloneMe Finetune"}
 TERMINAL = {"complete", "error", "cancelacknowledged", "cancelrequested"}
 
 
@@ -141,10 +141,10 @@ def cmd_upload_src(_a) -> None:
     stage = BUILD / "src"
     shutil.rmtree(stage, ignore_errors=True)
     stage.mkdir(parents=True)
-    _copytree(ROOT / "myvoice", stage / "myvoice")
+    _copytree(ROOT / "cloneme", stage / "cloneme")
     for f in ("requirements.txt", "requirements-eval.txt", "requirements-finetune.txt", "pyproject.toml"):
         shutil.copy(ROOT / f, stage / f)
-    publish_dataset(SRC_SLUG, "MyVoice AI source", stage, f"source update {time.strftime('%Y-%m-%d %H:%M')}")
+    publish_dataset(SRC_SLUG, "CloneMe source", stage, f"source update {time.strftime('%Y-%m-%d %H:%M')}")
 
 
 def cmd_upload_voice(a) -> None:
@@ -161,7 +161,7 @@ def cmd_upload_voice(a) -> None:
     for sub in ("eval", "finetune"):
         if (src / sub).is_dir():
             _copytree(src / sub, stage / sub)
-    publish_dataset(VOICE_SLUG, "MyVoice AI recordings", stage, f"recordings {time.strftime('%Y-%m-%d %H:%M')}")
+    publish_dataset(VOICE_SLUG, "CloneMe recordings", stage, f"recordings {time.strftime('%Y-%m-%d %H:%M')}")
 
 
 def cmd_upload_corpus(a) -> None:
@@ -181,7 +181,7 @@ def cmd_upload_corpus(a) -> None:
     for f in ("manifest.csv",):
         if (src / f).is_file():
             shutil.copy(src / f, stage / f)
-    publish_dataset(CORPUS_SLUG, "MyVoice AI accent corpus", stage, f"corpus {time.strftime('%Y-%m-%d %H:%M')}")
+    publish_dataset(CORPUS_SLUG, "CloneMe accent corpus", stage, f"corpus {time.strftime('%Y-%m-%d %H:%M')}")
 
 
 def cmd_upload_models(a) -> None:
@@ -192,7 +192,7 @@ def cmd_upload_models(a) -> None:
     stage = BUILD / "models"
     shutil.rmtree(stage, ignore_errors=True)
     _copytree(src, stage / a.name)
-    publish_dataset(MODELS_SLUG, "MyVoice AI fine-tuned models", stage, f"model {a.name} {time.strftime('%Y-%m-%d %H:%M')}")
+    publish_dataset(MODELS_SLUG, "CloneMe fine-tuned models", stage, f"model {a.name} {time.strftime('%Y-%m-%d %H:%M')}")
 
 
 def _kernel_ref(kind: str) -> str:

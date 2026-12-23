@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from myvoice.eval.report import build_report
-from myvoice.eval.run import BASELINE_FIELDS, FIELDS, row_key
+from cloneme.eval.report import build_report
+from cloneme.eval.run import BASELINE_FIELDS, FIELDS, row_key
 
-CONFIG = Path(__file__).resolve().parent.parent / "myvoice" / "eval" / "configs" / "default.yaml"
+CONFIG = Path(__file__).resolve().parent.parent / "cloneme" / "eval" / "configs" / "default.yaml"
 
 
 def fake_results(out: Path, with_finetuned: bool = True) -> None:

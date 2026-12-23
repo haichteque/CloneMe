@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "data" / "pk_corpus"
 SAA = "https://accent.gmu.edu"
-UA = "myvoice-ai-research/0.1 (non-commercial accent research; polite crawler)"
+UA = "cloneme-ai-research/0.1 (non-commercial accent research; polite crawler)"
 # Place panels on /places that denote Pakistan or a Pakistani city.
 PK_PLACES = {
     "pakistan", "karachi", "lahore", "islamabad", "rawalpindi", "peshawar", "quetta", "multan", "faisalabad",

@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from myvoice import config
-from myvoice.text import chunk_text
+from cloneme import config
+from cloneme.text import chunk_text
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ class XTTSEngine:
     """
 
     def __init__(self, device: str | None = None, max_cached_models: int = 1, max_cached_voices: int = 32):
-        from myvoice.compat import patch_coqui_audio_io
+        from cloneme.compat import patch_coqui_audio_io
 
         patch_coqui_audio_io()
         config.configure_torch_threads()

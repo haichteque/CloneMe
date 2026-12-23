@@ -1,4 +1,4 @@
-from myvoice.text import chunk_text, normalize_text
+from cloneme.text import chunk_text, normalize_text
 
 
 def test_empty():

@@ -1,6 +1,6 @@
 """Turn long recordings of one speaker into an XTTS fine-tuning dataset.
 
-    python -m myvoice.finetune.prepare --input data/my_voice/finetune --out data/ft_data
+    python -m cloneme.finetune.prepare --input data/my_voice/finetune --out data/ft_data
 
 Each file is transcribed with faster-whisper (word timestamps), cut into sentence-aligned segments of
 1–11 s, and written as 22.05 kHz mono WAVs plus coqui-format ``metadata_train.csv`` /
@@ -20,10 +20,10 @@ from pathlib import Path
 
 import numpy as np
 
-from myvoice import config
-from myvoice.audio import load_audio, normalize_loudness, save_wav
+from cloneme import config
+from cloneme.audio import load_audio, normalize_loudness, save_wav
 
-logger = logging.getLogger("myvoice.finetune.prepare")
+logger = logging.getLogger("cloneme.finetune.prepare")
 
 AUDIO_EXTS = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".webm", ".opus"}
 SR = config.COND_SR
@@ -112,7 +112,7 @@ def prepare(
     import torch
     from faster_whisper import WhisperModel
 
-    from myvoice.compat import patch_coqui_audio_io
+    from cloneme.compat import patch_coqui_audio_io
     from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners
 
     patch_coqui_audio_io()

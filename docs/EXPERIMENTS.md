@@ -1,7 +1,7 @@
 # Experiments: what makes a good reference recording?
 
 This study asks how **recording duration** and **recording quality** affect **voice similarity** and
-**speech quality**. This document describes the protocol implemented in `myvoice/eval/` and records the results.
+**speech quality**. This document describes the protocol implemented in `cloneme/eval/` and records the results.
 
 ## Research questions
 
@@ -54,9 +54,9 @@ sees identical references.
 
 **Reproduce.**
 ```powershell
-python -m myvoice.eval.run --config myvoice/eval/configs/quick.yaml            # local smoke run
+python -m cloneme.eval.run --config cloneme/eval/configs/quick.yaml            # local smoke run
 python scripts/kaggle_ops.py push eval --config default --wait                # full grid on a Kaggle T4
-python -m myvoice.eval.report outputs/kaggle/eval/eval/full                   # rebuild charts/report
+python -m cloneme.eval.report outputs/kaggle/eval/eval/full                   # rebuild charts/report
 ```
 
 ## Results
