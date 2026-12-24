@@ -11,3 +11,10 @@ outputs/
 *.egg-info/
 build/
 data/pk_corpus/
+
+# Personal recordings and course documents: keep local, never commit
+data/my_voice/*
+!data/my_voice/README.md
+*.pdf
+*.docx
+docs/archive/
