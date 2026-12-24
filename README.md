@@ -221,4 +221,4 @@ Clone only your own voice, or one you have explicit permission to use. Do not im
 
 ## 📄 Licence
 
-**The XTTS-v2 weights are under the [Coqui Public Model License](https://coqui.ai/cpml): non-commercial use only.** Setting `COQUI_TOS_AGREED=1` accepts it. CloneMe cannot be sold or run as a paid service on XTTS-v2 without a commercial licence or a different model. A licence for this repository's own code has not been chosen yet.
+**The XTTS-v2 weights are under the [Coqui Public Model License](https://coqui.ai/cpml): non-commercial use only.** Setting `COQUI_TOS_AGREED=1` accepts it. CloneMe cannot be sold or run as a paid service on XTTS-v2 without a commercial licence or a different model. The code in this repository is released under the [MIT License](LICENSE), which does not cover the model weights or the datasets.
